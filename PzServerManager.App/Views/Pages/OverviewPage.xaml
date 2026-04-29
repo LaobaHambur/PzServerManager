@@ -1,0 +1,82 @@
+<UserControl x:Class="PzServerManager.App.Views.Pages.OverviewPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d">
+    <Grid Margin="0,12,0,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="总览"
+                   Style="{StaticResource SectionTitleTextStyle}" />
+
+        <Grid Grid.Row="1" Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+                <StackPanel>
+                    <TextBlock Text="运行状态" Style="{StaticResource CardTitleTextStyle}" />
+                    <TextBlock Text="{Binding StatusText}" FontSize="28" FontWeight="SemiBold" />
+                    <TextBlock Margin="0,8,0,0" Text="{Binding RuntimeSnapshot.ControlMode}" Style="{StaticResource HintTextStyle}" />
+                    <TextBlock Margin="0,4,0,0" Text="{Binding RuntimeDurationText}" Style="{StaticResource HintTextStyle}" />
+                    <TextBlock Margin="0,4,0,0" Text="{Binding LastStartedAtText}" Style="{StaticResource HintTextStyle}" />
+                    <TextBlock Margin="0,4,0,0" Text="{Binding LastStoppedAtText}" Style="{StaticResource HintTextStyle}" />
+                    <TextBlock Margin="0,4,0,0" Text="{Binding LastExitSummaryText}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,4,0,0" Text="{Binding RuntimeSnapshot.LastErrorSummary}" TextWrapping="Wrap" />
+                    <WrapPanel Margin="0,14,0,0">
+                        <Button MinWidth="96" Margin="0,0,10,10" Padding="14,8" Command="{Binding StartServerCommand}" Content="启动服务器" />
+                        <Button MinWidth="96" Margin="0,0,10,10" Padding="14,8" Command="{Binding SaveWorldCommand}" Content="保存世界" />
+                        <Button MinWidth="96" Margin="0,0,10,10" Padding="14,8" Command="{Binding StopServerCommand}" Content="停止服务器" />
+                        <Button MinWidth="96" Margin="0,0,10,10" Padding="14,8" Command="{Binding RestartServerCommand}" Content="重启服务器" />
+                    </WrapPanel>
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Row="0" Grid.Column="1" Margin="16,0,0,0" Style="{StaticResource CardBorderStyle}">
+                <StackPanel>
+                    <TextBlock Text="启动参数" Style="{StaticResource CardTitleTextStyle}" />
+                    <TextBlock Text="{Binding MemorySummary}" FontSize="28" FontWeight="SemiBold" />
+                    <TextBlock Margin="0,8,0,0" Text="{Binding Profile.CacheDirectory}" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,6,0,0" Text="{Binding NetworkSummary}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,4,0,0" Text="{Binding BackupStrategyText}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Row="1" Grid.Column="0" Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
+                <StackPanel>
+                    <TextBlock Text="服务器摘要" Style="{StaticResource CardTitleTextStyle}" />
+                    <TextBlock Text="{Binding Profile.ServerName}" FontSize="22" FontWeight="SemiBold" />
+                    <TextBlock Margin="0,8,0,0" Text="{Binding Profile.InstallDirectory}" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,8,0,0" Text="{Binding WorldDirectoryPath}" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,12,0,0" Text="版本信息" Style="{StaticResource CardTitleTextStyle}" />
+                    <TextBlock Margin="0,8,0,0" Text="{Binding ServerBranchText, StringFormat=分支：{0}}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,4,0,0" Text="{Binding ServerGameVersionText, StringFormat=版本：{0}}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,4,0,0" Text="{Binding ServerBuildIdText, StringFormat=BuildID：{0}}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,4,0,0" Text="{Binding ServerLastUpdatedText, StringFormat=最近更新：{0}}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,8,0,0" Text="{Binding SettingsFilePath}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,4,0,0" Text="{Binding PrimaryPhaseText}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <Border Grid.Row="1" Grid.Column="1" Margin="16,16,0,0" Style="{StaticResource CardBorderStyle}">
+                <StackPanel>
+                    <TextBlock Text="备份摘要" Style="{StaticResource CardTitleTextStyle}" />
+                    <TextBlock Text="{Binding BackupSummary}" FontSize="22" FontWeight="SemiBold" />
+                    <TextBlock Margin="0,8,0,0" Text="第一版默认保留手动备份、启动前备份与回档前安全备份。" TextWrapping="Wrap" />
+                    <TextBlock Margin="0,12,0,0" Text="启动命令预览" Style="{StaticResource CardTitleTextStyle}" />
+                    <TextBlock Margin="0,8,0,0" Text="{Binding LaunchPreview}" TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Grid>
+</UserControl>

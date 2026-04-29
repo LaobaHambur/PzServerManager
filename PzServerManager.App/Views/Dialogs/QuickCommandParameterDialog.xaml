@@ -1,0 +1,72 @@
+<Window x:Class="PzServerManager.App.Views.Dialogs.QuickCommandParameterDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="补全快捷命令参数"
+        MinWidth="560"
+        SizeToContent="WidthAndHeight"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterOwner">
+    <Border Padding="18" Background="{StaticResource WindowBackgroundBrush}">
+        <Border Style="{StaticResource CardBorderStyle}">
+            <StackPanel>
+                <TextBlock Text="补全快捷命令参数" Style="{StaticResource CardTitleTextStyle}" />
+                <TextBlock Margin="0,8,0,0"
+                           Text="命令模板中的占位符会被下面输入的值替换。需要引号时请在模板中写好，例如 servermsg &quot;{message}&quot;。"
+                           Style="{StaticResource HintTextStyle}"
+                           TextWrapping="Wrap" />
+
+                <Border Margin="0,12,0,12"
+                        Padding="10"
+                        Background="#FFF8FAFD"
+                        BorderBrush="{StaticResource CardBorderBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                    <TextBlock Text="{Binding TemplateText}"
+                               TextWrapping="Wrap" />
+                </Border>
+
+                <ItemsControl ItemsSource="{Binding Parameters}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Margin="0,0,0,12">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+
+                                <TextBlock FontWeight="SemiBold" Text="{Binding DisplayName}" />
+                                <TextBlock Grid.Row="1"
+                                           Margin="0,3,0,5"
+                                           Text="{Binding Hint}"
+                                           Style="{StaticResource HintTextStyle}"
+                                           TextWrapping="Wrap" />
+                                <ComboBox Grid.Row="2"
+                                          MinHeight="34"
+                                          Padding="8,5"
+                                          IsEditable="True"
+                                          IsTextSearchEnabled="True"
+                                          ItemsSource="{Binding SuggestedValues}"
+                                          StaysOpenOnEdit="True"
+                                          Text="{Binding Value, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <StackPanel Margin="0,4,0,0"
+                            HorizontalAlignment="Right"
+                            Orientation="Horizontal">
+                    <Button Padding="16,8"
+                            IsDefault="True"
+                            Click="OnConfirmClick"
+                            Content="发送" />
+                    <Button Margin="10,0,0,0"
+                            Padding="16,8"
+                            IsCancel="True"
+                            Content="取消" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+    </Border>
+</Window>

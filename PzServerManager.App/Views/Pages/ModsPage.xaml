@@ -1,0 +1,496 @@
+<UserControl x:Class="PzServerManager.App.Views.Pages.ModsPage"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             mc:Ignorable="d">
+    <Grid Margin="0,12,0,0">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <TextBlock Text="模组"
+                   Style="{StaticResource SectionTitleTextStyle}" />
+
+        <Grid Grid.Row="1" Margin="0,16,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1.4*" />
+                <ColumnDefinition Width="1.1*" />
+            </Grid.ColumnDefinitions>
+
+            <ScrollViewer VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="创意工坊导入" Style="{StaticResource CardTitleTextStyle}" />
+                            <TextBlock Margin="0,10,0,0"
+                                       Text="支持单个条目 URL / ID、合集 URL / ID。本机已下载内容也可直接扫描并加入。"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                            <TextBox Margin="0,12,0,0"
+                                     Padding="10,8"
+                                     AcceptsReturn="True"
+                                     Height="72"
+                                     Text="{Binding WorkshopImportInput, UpdateSourceTrigger=PropertyChanged}"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" />
+                            <WrapPanel Margin="0,12,0,0">
+                                <Button MinWidth="116"
+                                        Margin="0,0,10,10"
+                                        Padding="14,8"
+                                        Command="{Binding ImportWorkshopInputCommand}"
+                                        Content="导入 Workshop" />
+                                <Button MinWidth="128"
+                                        Margin="0,0,10,10"
+                                        Padding="14,8"
+                                        Command="{Binding ScanInstalledWorkshopItemsCommand}"
+                                        Content="扫描本机已下载" />
+                                <Button MinWidth="132"
+                                        Margin="0,0,10,10"
+                                        Padding="14,8"
+                                        Command="{Binding ReloadWorkshopManagerCommand}"
+                                        Content="从当前配置重载" />
+                                <Button MinWidth="128"
+                                        Margin="0,0,10,10"
+                                        Padding="14,8"
+                                        Command="{Binding ResolveWorkshopDependenciesCommand}"
+                                        Content="补齐依赖项" />
+                                <Button MinWidth="116"
+                                        Margin="0,0,10,10"
+                                        Padding="14,8"
+                                        Command="{Binding RegenerateWorkshopPreviewCommand}"
+                                        Content="重生成预览" />
+                                <Button MinWidth="128"
+                                        Margin="0,0,10,10"
+                                        Padding="14,8"
+                                        Command="{Binding EnableMarkedWorkshopItemsCommand}"
+                                        Content="批量启用勾选" />
+                                <Button MinWidth="128"
+                                        Margin="0,0,10,10"
+                                        Padding="14,8"
+                                        Command="{Binding DisableMarkedWorkshopItemsCommand}"
+                                        Content="批量禁用勾选" />
+                                <Button MinWidth="128"
+                                        Margin="0,0,10,10"
+                                        Padding="14,8"
+                                        Command="{Binding RemoveMarkedWorkshopItemsCommand}"
+                                        Content="批量移除勾选" />
+                                <Button MinWidth="128"
+                                        Margin="0,0,10,10"
+                                        Padding="14,8"
+                                        Command="{Binding ClearMarkedWorkshopItemsCommand}"
+                                        Content="清除勾选状态" />
+                            </WrapPanel>
+                            <TextBlock Text="{Binding WorkshopStatusMessage}"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Margin="0,8,0,0"
+                                       Text="{Binding WorkshopScanDiagnosticsText}"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <StackPanel>
+                                <TextBlock Text="待应用条目" Style="{StaticResource CardTitleTextStyle}" />
+                                <TextBlock Margin="0,8,0,0"
+                                           Text="{Binding WorkshopSummary}"
+                                           Style="{StaticResource HintTextStyle}" />
+                            </StackPanel>
+
+                            <Grid Grid.Row="1" Margin="0,16,0,0">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="*" />
+                                </Grid.RowDefinitions>
+
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBox Padding="10,8"
+                                             Text="{Binding WorkshopSearchText, UpdateSourceTrigger=PropertyChanged}" />
+                                    <WrapPanel Grid.Column="1" Margin="12,0,0,0">
+                                        <CheckBox Margin="0,0,10,0"
+                                                  VerticalAlignment="Center"
+                                                  Content="仅看已启用"
+                                                  IsChecked="{Binding ShowOnlyEnabledWorkshopItems}" />
+                                        <CheckBox Margin="0,0,10,0"
+                                                  VerticalAlignment="Center"
+                                                  Content="仅看已下载"
+                                                  IsChecked="{Binding ShowOnlyInstalledWorkshopItems}" />
+                                        <CheckBox Margin="0,0,10,0"
+                                                  VerticalAlignment="Center"
+                                                  Content="仅看地图 Mod"
+                                                  IsChecked="{Binding ShowOnlyMapWorkshopItems}" />
+                                        <CheckBox VerticalAlignment="Center"
+                                                  Content="仅看警告项"
+                                                  IsChecked="{Binding ShowOnlyWarningWorkshopItems}" />
+                                    </WrapPanel>
+                                </Grid>
+
+                                <DataGrid Grid.Row="1"
+                                      Margin="0,16,0,0"
+                                      AutoGenerateColumns="False"
+                                      CanUserAddRows="False"
+                                      HeadersVisibility="Column"
+                                      IsReadOnly="True"
+                                      SelectionUnit="FullRow"
+                                      ItemsSource="{Binding WorkshopCollectionView}"
+                                      SelectedItem="{Binding SelectedWorkshopItem, Mode=TwoWay}">
+                                    <DataGrid.RowStyle>
+                                        <Style TargetType="DataGridRow">
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
+                                                    <Setter Property="Background" Value="#FFFFF2CC" />
+                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </DataGrid.RowStyle>
+                                    <DataGrid.Columns>
+                                        <DataGridTemplateColumn Header="勾选" Width="64">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox HorizontalAlignment="Center"
+                                                              VerticalAlignment="Center"
+                                                              Focusable="False"
+                                                              IsChecked="{Binding IsMarked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTemplateColumn Header="启用" Width="64">
+                                            <DataGridTemplateColumn.CellTemplate>
+                                                <DataTemplate>
+                                                    <CheckBox HorizontalAlignment="Center"
+                                                              VerticalAlignment="Center"
+                                                              Focusable="False"
+                                                              IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                                                </DataTemplate>
+                                            </DataGridTemplateColumn.CellTemplate>
+                                        </DataGridTemplateColumn>
+                                        <DataGridTextColumn Binding="{Binding Title, Mode=OneWay}" Header="名称" Width="1.0*" />
+                                        <DataGridTextColumn Binding="{Binding WorkshopId, Mode=OneWay}" Header="Workshop ID" Width="132" />
+                                        <DataGridTextColumn Binding="{Binding ModIdsText, Mode=OneWay}" Header="Mod ID" Width="1.0*" />
+                                        <DataGridTextColumn Binding="{Binding MapFoldersText, Mode=OneWay}" Header="地图目录" Width="0.9*" />
+                                        <DataGridTextColumn Binding="{Binding WarningSummary, Mode=OneWay}" Header="依赖/冲突提示" Width="1.1*" />
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <ScrollViewer Grid.Column="1" Margin="16,0,0,0" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="当前选中条目" Style="{StaticResource CardTitleTextStyle}" />
+                            <TextBlock Margin="0,12,0,0"
+                                       FontSize="18"
+                                       FontWeight="SemiBold"
+                                       Text="{Binding SelectedWorkshopItemTitle}" />
+                            <TextBlock Margin="0,6,0,0"
+                                       Text="{Binding SelectedWorkshopItemDetail}"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Margin="0,8,0,0"
+                                       Text="{Binding SelectedWorkshopItemSourceSummary}"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                            <WrapPanel Margin="0,12,0,0">
+                                <Button MinWidth="132"
+                                        Margin="0,0,10,10"
+                                        Padding="14,8"
+                                        Command="{Binding OpenWorkshopPageCommand}"
+                                        Content="打开 Workshop 页面" />
+                                <Button MinWidth="132"
+                                        Margin="0,0,10,10"
+                                        Padding="14,8"
+                                        Command="{Binding OpenLocalWorkshopDirectoryCommand}"
+                                        Content="打开本地 Mod 目录" />
+                                <Button MinWidth="132"
+                                        Margin="0,0,10,10"
+                                        Padding="14,8"
+                                        Command="{Binding ResolveSelectedWorkshopDependenciesCommand}"
+                                        Content="补齐此条目依赖" />
+                            </WrapPanel>
+                            <TextBlock Margin="0,12,0,0" Text="解析出的 Mod ID" />
+                            <TextBox Margin="0,6,0,0"
+                                     AcceptsReturn="True"
+                                     Height="72"
+                                     IsReadOnly="True"
+                                     Text="{Binding SelectedWorkshopItemModIdsText, Mode=OneWay}"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" />
+                            <TextBlock Margin="0,12,0,0" Text="解析出的依赖 Mod ID" />
+                            <TextBox Margin="0,6,0,0"
+                                     AcceptsReturn="True"
+                                     Height="72"
+                                     IsReadOnly="True"
+                                     Text="{Binding SelectedWorkshopItemRequiredModIdsText, Mode=OneWay}"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" />
+                            <TextBlock Margin="0,12,0,0" Text="未补齐依赖 Mod ID" />
+                            <TextBox Margin="0,6,0,0"
+                                     AcceptsReturn="True"
+                                     Height="72"
+                                     IsReadOnly="True"
+                                     Text="{Binding SelectedWorkshopItemMissingDependenciesText, Mode=OneWay}"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" />
+                            <TextBlock Margin="0,12,0,0" Text="解析出的地图目录" />
+                            <TextBox Margin="0,6,0,0"
+                                     AcceptsReturn="True"
+                                     Height="72"
+                                     IsReadOnly="True"
+                                     Text="{Binding SelectedWorkshopItemMapFoldersText, Mode=OneWay}"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" />
+                            <TextBlock Margin="0,12,0,0" Text="依赖与冲突提示" />
+                            <TextBox Margin="0,6,0,0"
+                                     AcceptsReturn="True"
+                                     Height="84"
+                                     IsReadOnly="True"
+                                     Text="{Binding SelectedWorkshopItemWarningSummary, Mode=OneWay}"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" />
+                            <TextBlock Margin="0,12,0,0"
+                                       Text="{Binding SelectedWorkshopItemNote}"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Margin="0,8,0,0"
+                                       Text="{Binding SelectedWorkshopItemLocalDirectoryPath}"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="当前服务器配置" Style="{StaticResource CardTitleTextStyle}" />
+                            <TextBlock Margin="0,10,0,0"
+                                       Text="WorkshopItems 写入 Steam Workshop 数字 ID。"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Margin="0,12,0,0" Text="WorkshopItems" />
+                            <TextBox Margin="0,6,0,0"
+                                     AcceptsReturn="True"
+                                     Height="60"
+                                     IsReadOnly="True"
+                                     BorderBrush="{Binding WorkshopItemsFieldBorderBrush}"
+                                     BorderThickness="{Binding WorkshopItemsFieldBorderThickness}"
+                                     Text="{Binding CurrentWorkshopItemsText, Mode=OneWay}"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" />
+                            <TextBlock Margin="0,10,0,0"
+                                       Text="Mods 写入 mod.info 的 id，不是 Steam 标题。"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Margin="0,12,0,0" Text="Mods" />
+                            <TextBox Margin="0,6,0,0"
+                                     AcceptsReturn="True"
+                                     Height="60"
+                                     IsReadOnly="True"
+                                     BorderBrush="{Binding ModsFieldBorderBrush}"
+                                     BorderThickness="{Binding ModsFieldBorderThickness}"
+                                     Text="{Binding CurrentModsText, Mode=OneWay}"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" />
+                            <TextBlock Margin="0,10,0,0"
+                                       Text="Map 写入 media/maps 下的目录名，且 Muldraugh, KY 必须在最后。"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Margin="0,12,0,0" Text="Map" />
+                            <TextBox Margin="0,6,0,0"
+                                     AcceptsReturn="True"
+                                     Height="60"
+                                     IsReadOnly="True"
+                                     BorderBrush="{Binding MapFieldBorderBrush}"
+                                     BorderThickness="{Binding MapFieldBorderThickness}"
+                                     Text="{Binding CurrentMapText, Mode=OneWay}"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" />
+                            <TextBlock Margin="0,10,0,0"
+                                       Text="{Binding WorkshopConfigurationWarningText}"
+                                       Foreground="#FFC0392B"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="生成预览" Style="{StaticResource CardTitleTextStyle}" />
+                            <TextBlock Margin="0,10,0,0"
+                                       Text="{Binding WorkshopPreviewHint}"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Margin="0,8,0,0"
+                                       Text="生成预览时：WorkshopItems 写入数字 ID，Mods 写入 mod.info id，Map 写入地图目录名。"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Margin="0,12,0,0" Text="WorkshopItems" />
+                            <TextBox Margin="0,6,0,0"
+                                     AcceptsReturn="True"
+                                     Height="72"
+                                     Text="{Binding WorkshopPreviewWorkshopItemsText, UpdateSourceTrigger=PropertyChanged}"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" />
+                            <TextBlock Margin="0,12,0,0" Text="Mods" />
+                            <TextBox Margin="0,6,0,0"
+                                     AcceptsReturn="True"
+                                     Height="84"
+                                     Text="{Binding WorkshopPreviewModsText, UpdateSourceTrigger=PropertyChanged}"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" />
+                            <TextBlock Margin="0,12,0,0" Text="Map" />
+                            <TextBlock Margin="0,6,0,0"
+                                       Text="{Binding WorkshopMapEditorHint}"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                            <ListBox Margin="0,8,0,0"
+                                     Height="220"
+                                     ItemsSource="{Binding WorkshopMapItems}"
+                                     SelectedItem="{Binding SelectedWorkshopMapItem, Mode=TwoWay}"
+                                     BorderThickness="1"
+                                     HorizontalContentAlignment="Stretch">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="0,0,0,6"
+                                                Padding="10,8"
+                                                Background="#FFF8FAFD"
+                                                BorderBrush="#FFE4E7EC"
+                                                BorderThickness="1"
+                                                CornerRadius="8">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <CheckBox VerticalAlignment="Center"
+                                                          IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
+                                                    <CheckBox.Style>
+                                                        <Style TargetType="CheckBox">
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                                                                    <Setter Property="IsEnabled" Value="False" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </CheckBox.Style>
+                                                </CheckBox>
+                                                <StackPanel Grid.Column="1" Margin="10,0,0,0">
+                                                    <TextBlock FontWeight="SemiBold"
+                                                               Text="{Binding DisplayTitle}" />
+                                                    <TextBlock Margin="0,4,0,0"
+                                                               Text="{Binding SourceSummary}"
+                                                               Style="{StaticResource HintTextStyle}"
+                                                               TextWrapping="Wrap" />
+                                                </StackPanel>
+                                                <Button Grid.Column="2"
+                                                        Margin="10,0,0,0"
+                                                        Padding="10,6"
+                                                        Command="{Binding DataContext.MoveWorkshopMapUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="上移" />
+                                                <Button Grid.Column="3"
+                                                        Margin="8,0,0,0"
+                                                        Padding="10,6"
+                                                        Command="{Binding DataContext.MoveWorkshopMapDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding}"
+                                                        Content="下移" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                            <TextBox Margin="0,6,0,0"
+                                     AcceptsReturn="True"
+                                     Height="84"
+                                     IsReadOnly="True"
+                                     Text="{Binding WorkshopPreviewMapText, Mode=OneWay}"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" />
+                            <WrapPanel Margin="0,12,0,0">
+                                <Button MinWidth="128"
+                                        Margin="0,0,10,10"
+                                        Padding="14,8"
+                                        Command="{Binding ApplyWorkshopPreviewCommand}"
+                                        Content="应用到当前 ini" />
+                                <Button MinWidth="140"
+                                        Margin="0,0,10,10"
+                                        Padding="14,8"
+                                        Command="{Binding ApplyAndSaveWorkshopPreviewCommand}"
+                                        Content="应用并保存 ini" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="ini 反向校验" Style="{StaticResource CardTitleTextStyle}" />
+                            <TextBlock Margin="0,10,0,0"
+                                       Text="{Binding WorkshopValidationSummary}"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                            <ListBox Margin="0,12,0,0"
+                                     Height="180"
+                                     ItemsSource="{Binding WorkshopValidationIssues}"
+                                     SelectedItem="{Binding SelectedWorkshopValidationIssue, Mode=TwoWay}"
+                                     BorderThickness="1"
+                                     HorizontalContentAlignment="Stretch">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding DisplayText}"
+                                                   TextWrapping="Wrap" />
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+
+                            <TextBlock Margin="0,12,0,0" Text="建议 WorkshopItems" />
+                            <TextBox Margin="0,6,0,0"
+                                     AcceptsReturn="True"
+                                     Height="72"
+                                     IsReadOnly="True"
+                                     Text="{Binding ValidationSuggestedWorkshopItemsText, Mode=OneWay}"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" />
+                            <TextBlock Margin="0,12,0,0" Text="建议 Mods" />
+                            <TextBox Margin="0,6,0,0"
+                                     AcceptsReturn="True"
+                                     Height="84"
+                                     IsReadOnly="True"
+                                     Text="{Binding ValidationSuggestedModsText, Mode=OneWay}"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" />
+                            <TextBlock Margin="0,12,0,0" Text="建议 Map" />
+                            <TextBox Margin="0,6,0,0"
+                                     AcceptsReturn="True"
+                                     Height="84"
+                                     IsReadOnly="True"
+                                     Text="{Binding ValidationSuggestedMapText, Mode=OneWay}"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" />
+                            <Button Margin="0,12,0,0"
+                                    Padding="14,8"
+                                    Command="{Binding ApplyValidationSuggestionCommand}"
+                                    Content="应用建议到当前预览" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+        </Grid>
+    </Grid>
+</UserControl>

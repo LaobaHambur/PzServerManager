@@ -1,0 +1,90 @@
+<Window x:Class="PzServerManager.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:pages="clr-namespace:PzServerManager.App.Views.Pages"
+        mc:Ignorable="d"
+        Title="{Binding AppTitle}"
+        Width="1360"
+        Height="860"
+        MinWidth="1180"
+        MinHeight="760"
+        Background="{StaticResource WindowBackgroundBrush}">
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Padding="24"
+                Background="#FF18212B"
+                CornerRadius="18">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="3*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <StackPanel>
+                    <TextBlock Text="{Binding AppTitle}"
+                               FontSize="30"
+                               FontWeight="SemiBold"
+                               Foreground="White" />
+                    <TextBlock Margin="0,10,0,0"
+                               Text="{Binding Profile.ServerName}"
+                               Foreground="#FFD4DBE5"
+                               FontSize="16" />
+                    <TextBlock Margin="0,6,0,0"
+                               Text="{Binding Profile.InstallDirectory}"
+                               Foreground="#FFAAB6C5"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+
+                <Border Grid.Column="1"
+                        Padding="18,14"
+                        Background="#1FFFFFFF"
+                        CornerRadius="14">
+                    <StackPanel>
+                        <TextBlock Text="{Binding StatusText}"
+                                   Foreground="White"
+                                   FontSize="22"
+                                   FontWeight="SemiBold" />
+                        <TextBlock Margin="0,6,0,0"
+                                   Text="{Binding MemorySummary, StringFormat=内存配置：{0}}"
+                                   Foreground="#FFD4DBE5" />
+                        <TextBlock Margin="0,4,0,0"
+                                   Text="{Binding BackupSummary}"
+                                   Foreground="#FFD4DBE5" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1"
+                Margin="0,20,0,0"
+                Padding="20"
+                Style="{StaticResource CardBorderStyle}">
+            <TabControl>
+                <TabItem Header="总览">
+                    <pages:OverviewPage />
+                </TabItem>
+                <TabItem Header="玩家">
+                    <pages:PlayersPage />
+                </TabItem>
+                <TabItem Header="配置">
+                    <pages:ConfigPage />
+                </TabItem>
+                <TabItem Header="控制台">
+                    <pages:ConsolePage />
+                </TabItem>
+                <TabItem Header="模组">
+                    <pages:ModsPage />
+                </TabItem>
+                <TabItem Header="备份与回档">
+                    <pages:BackupPage />
+                </TabItem>
+            </TabControl>
+        </Border>
+    </Grid>
+</Window>
