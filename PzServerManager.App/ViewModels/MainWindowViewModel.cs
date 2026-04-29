@@ -8,11 +8,11 @@ using System.Windows;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Threading;
-using PzServerManager.App.Configs;
-using PzServerManager.App.Models;
-using PzServerManager.App.Models.Enums;
-using PzServerManager.App.Services.Abstractions;
-using PzServerManager.App.Services.Runtime;
+using PzServerManager.Core.Configs;
+using PzServerManager.Core.Models;
+using PzServerManager.Core.Models.Enums;
+using PzServerManager.Core.Services.Abstractions;
+using PzServerManager.Infrastructure.Services.Runtime;
 using PzServerManager.App.Views.Dialogs;
 
 namespace PzServerManager.App.ViewModels;
@@ -146,6 +146,19 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     private PlayerAccessLevelOption? _selectedPlayerAccessLevel;
     private PlayerSkillOption? _selectedPlayerSkill;
     private int _visiblePlayerCount;
+
+    public MainWindowViewModel(MainWindowViewModelDependencies dependencies)
+        : this(
+            dependencies.AppSettingsService,
+            dependencies.ServerLaunchSettingsBuilder,
+            dependencies.ServerProcessService,
+            dependencies.ServerIniService,
+            dependencies.ServerOptionMetadataService,
+            dependencies.PlayerDirectoryService,
+            dependencies.WorkshopModService,
+            dependencies.BackupService)
+    {
+    }
 
     public MainWindowViewModel(
         IAppSettingsService appSettingsService,

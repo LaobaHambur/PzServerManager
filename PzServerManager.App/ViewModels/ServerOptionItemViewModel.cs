@@ -1,4 +1,4 @@
-using PzServerManager.App.Models;
+using PzServerManager.Core.Models;
 using System.Windows;
 
 namespace PzServerManager.App.ViewModels;

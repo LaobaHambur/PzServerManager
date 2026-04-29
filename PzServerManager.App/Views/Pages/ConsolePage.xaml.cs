@@ -2,7 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Input;
-using PzServerManager.App.Models;
+using PzServerManager.Core.Models;
 using PzServerManager.App.ViewModels;
 
 namespace PzServerManager.App.Views.Pages;

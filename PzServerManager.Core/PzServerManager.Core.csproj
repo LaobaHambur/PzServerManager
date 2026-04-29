@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net8.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Platforms>x64</Platforms>
+        <PlatformTarget>x64</PlatformTarget>
+        <RootNamespace>PzServerManager.Core</RootNamespace>
+        <AssemblyName>PzServerManager.Core</AssemblyName>
+    </PropertyGroup>
+
+</Project>

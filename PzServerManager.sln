@@ -2,6 +2,10 @@
 Microsoft Visual Studio Solution File, Format Version 12.00
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PzServerManager.App", "PzServerManager.App\PzServerManager.App.csproj", "{EAD6C0EE-DAB3-49D9-91FD-D762885F5A3E}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PzServerManager.Core", "PzServerManager.Core\PzServerManager.Core.csproj", "{631F04AA-556A-4BAA-B1ED-3F15B6AFA14D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PzServerManager.Infrastructure", "PzServerManager.Infrastructure\PzServerManager.Infrastructure.csproj", "{43E2CD2D-2BB6-48FE-B8E4-C9A1F8B5D660}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|x64 = Debug|x64
@@ -12,5 +16,13 @@ Global
 		{EAD6C0EE-DAB3-49D9-91FD-D762885F5A3E}.Debug|x64.Build.0 = Debug|x64
 		{EAD6C0EE-DAB3-49D9-91FD-D762885F5A3E}.Release|x64.ActiveCfg = Release|x64
 		{EAD6C0EE-DAB3-49D9-91FD-D762885F5A3E}.Release|x64.Build.0 = Release|x64
+		{631F04AA-556A-4BAA-B1ED-3F15B6AFA14D}.Debug|x64.ActiveCfg = Debug|x64
+		{631F04AA-556A-4BAA-B1ED-3F15B6AFA14D}.Debug|x64.Build.0 = Debug|x64
+		{631F04AA-556A-4BAA-B1ED-3F15B6AFA14D}.Release|x64.ActiveCfg = Release|x64
+		{631F04AA-556A-4BAA-B1ED-3F15B6AFA14D}.Release|x64.Build.0 = Release|x64
+		{43E2CD2D-2BB6-48FE-B8E4-C9A1F8B5D660}.Debug|x64.ActiveCfg = Debug|x64
+		{43E2CD2D-2BB6-48FE-B8E4-C9A1F8B5D660}.Debug|x64.Build.0 = Debug|x64
+		{43E2CD2D-2BB6-48FE-B8E4-C9A1F8B5D660}.Release|x64.ActiveCfg = Release|x64
+		{43E2CD2D-2BB6-48FE-B8E4-C9A1F8B5D660}.Release|x64.Build.0 = Release|x64
 	EndGlobalSection
 EndGlobal

@@ -1,7 +1,7 @@
 using System.Collections.ObjectModel;
 using System.Windows;
 using System.Windows.Controls;
-using PzServerManager.App.Models;
+using PzServerManager.Core.Models;
 
 namespace PzServerManager.App.Views.Dialogs;
 

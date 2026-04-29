@@ -5,7 +5,7 @@ using System.IO;
 using System.Windows.Data;
 using System.Windows.Input;
 using System.Windows.Media;
-using PzServerManager.App.Models;
+using PzServerManager.Core.Models;
 
 namespace PzServerManager.App.ViewModels;
 

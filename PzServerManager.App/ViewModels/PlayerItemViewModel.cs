@@ -1,5 +1,5 @@
-using PzServerManager.App.Models;
-using PzServerManager.App.Models.Enums;
+using PzServerManager.Core.Models;
+using PzServerManager.Core.Models.Enums;
 
 namespace PzServerManager.App.ViewModels;
 
