@@ -4,87 +4,509 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:pages="clr-namespace:PzServerManager.App.Views.Pages"
+        xmlns:vm="clr-namespace:PzServerManager.App.ViewModels"
         mc:Ignorable="d"
         Title="{Binding AppTitle}"
-        Width="1360"
-        Height="860"
-        MinWidth="1180"
-        MinHeight="760"
-        Background="{StaticResource WindowBackgroundBrush}">
-    <Grid Margin="24">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+        Width="1520"
+        Height="920"
+        MinWidth="1280"
+        MinHeight="780"
+        Background="{DynamicResource WindowBackgroundBrush}">
+    <Grid Background="{DynamicResource WindowBackgroundBrush}">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="256" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
 
-        <Border Padding="24"
-                Background="#FF18212B"
-                CornerRadius="18">
+        <Border Grid.Column="0"
+                Background="{DynamicResource ShellSidebarBrush}"
+                BorderBrush="{DynamicResource CardBorderBrush}"
+                BorderThickness="0,0,1,0">
             <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="3*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
-                <StackPanel>
-                    <TextBlock Text="{Binding AppTitle}"
-                               FontSize="30"
-                               FontWeight="SemiBold"
-                               Foreground="White" />
-                    <TextBlock Margin="0,10,0,0"
-                               Text="{Binding Profile.ServerName}"
-                               Foreground="#FFD4DBE5"
-                               FontSize="16" />
-                    <TextBlock Margin="0,6,0,0"
-                               Text="{Binding Profile.InstallDirectory}"
-                               Foreground="#FFAAB6C5"
-                               TextWrapping="Wrap" />
-                </StackPanel>
-
-                <Border Grid.Column="1"
-                        Padding="18,14"
-                        Background="#1FFFFFFF"
-                        CornerRadius="14">
-                    <StackPanel>
-                        <TextBlock Text="{Binding StatusText}"
+                <Grid Margin="24,22,24,18">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Width="34"
+                            Height="34"
+                            Background="{DynamicResource AccentBrush}"
+                            CornerRadius="10">
+                        <TextBlock HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   FontFamily="Segoe MDL2 Assets"
+                                   FontSize="17"
                                    Foreground="White"
-                                   FontSize="22"
-                                   FontWeight="SemiBold" />
-                        <TextBlock Margin="0,6,0,0"
-                                   Text="{Binding MemorySummary, StringFormat=内存配置：{0}}"
-                                   Foreground="#FFD4DBE5" />
-                        <TextBlock Margin="0,4,0,0"
-                                   Text="{Binding BackupSummary}"
-                                   Foreground="#FFD4DBE5" />
+                                   Text="&#xE756;" />
+                    </Border>
+                     <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
+                         <TextBlock Text="{Binding AppTitle}"
+                                    FontSize="18"
+                                    FontWeight="SemiBold"
+                                    Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Margin="0,3,0,0"
+                                   Text="Project Zomboid Dedicated Workspace"
+                                   Style="{StaticResource HintTextStyle}" />
+                    </StackPanel>
+                </Grid>
+
+                <Grid Grid.Row="1" Margin="14,0,14,0">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <TextBlock Margin="10,0,0,12"
+                               Text="WORKSPACES"
+                               Style="{StaticResource CardEyebrowTextStyle}" />
+
+                    <ListBox Grid.Row="1"
+                             SelectedValue="{Binding SelectedWorkspacePage, Mode=TwoWay}"
+                             SelectedValuePath="Tag"
+                             Style="{StaticResource ShellNavigationListBoxStyle}">
+                        <ListBoxItem Tag="{x:Static vm:WorkspacePage.Overview}"
+                                     Style="{StaticResource ShellNavigationItemStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="16"
+                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                           Text="&#xE80F;" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="总览"
+                                               FontSize="14"
+                                               FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,4,0,0"
+                                               Text="状态、指标与快速操作"
+                                               Style="{StaticResource HintTextStyle}" />
+                                </StackPanel>
+                            </Grid>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="{x:Static vm:WorkspacePage.Players}"
+                                     Style="{StaticResource ShellNavigationItemStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="16"
+                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                           Text="&#xE716;" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="玩家"
+                                               FontSize="14"
+                                               FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,4,0,0"
+                                               Text="在线列表与管理动作"
+                                               Style="{StaticResource HintTextStyle}" />
+                                </StackPanel>
+                                <Border Grid.Column="2"
+                                        Margin="10,0,0,0"
+                                        Padding="6,2"
+                                        VerticalAlignment="Center"
+                                        Background="{DynamicResource SurfaceTertiaryBrush}"
+                                        CornerRadius="999">
+                                     <TextBlock FontSize="10"
+                                                FontWeight="SemiBold"
+                                                Foreground="{DynamicResource TextPrimaryBrush}"
+                                                Text="{Binding Players.Count}" />
+                                </Border>
+                            </Grid>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="{x:Static vm:WorkspacePage.Config}"
+                                     Style="{StaticResource ShellNavigationItemStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="16"
+                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                           Text="&#xE713;" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="配置"
+                                               FontSize="14"
+                                               FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,4,0,0"
+                                               Text="启动参数与 INI 编辑"
+                                               Style="{StaticResource HintTextStyle}" />
+                                </StackPanel>
+                            </Grid>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="{x:Static vm:WorkspacePage.Console}"
+                                     Style="{StaticResource ShellNavigationItemStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="16"
+                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                           Text="&#xE756;" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="控制台"
+                                               FontSize="14"
+                                               FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,4,0,0"
+                                               Text="实时日志与命令操作"
+                                               Style="{StaticResource HintTextStyle}" />
+                                </StackPanel>
+                            </Grid>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="{x:Static vm:WorkspacePage.Mods}"
+                                     Style="{StaticResource ShellNavigationItemStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="16"
+                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                           Text="&#xE8FD;" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="模组"
+                                               FontSize="14"
+                                               FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,4,0,0"
+                                               Text="Workshop、依赖与诊断"
+                                               Style="{StaticResource HintTextStyle}" />
+                                </StackPanel>
+                            </Grid>
+                        </ListBoxItem>
+                        <ListBoxItem Tag="{x:Static vm:WorkspacePage.Backup}"
+                                     Style="{StaticResource ShellNavigationItemStyle}">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock VerticalAlignment="Center"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="16"
+                                           Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}"
+                                           Text="&#xE81C;" />
+                                <StackPanel Grid.Column="1">
+                                    <TextBlock Text="备份与回档"
+                                               FontSize="14"
+                                               FontWeight="SemiBold" />
+                                    <TextBlock Margin="0,4,0,0"
+                                               Text="快照、计划与回档审计"
+                                               Style="{StaticResource HintTextStyle}" />
+                                </StackPanel>
+                                <Border Grid.Column="2"
+                                        Margin="10,0,0,0"
+                                        Padding="6,2"
+                                        VerticalAlignment="Center"
+                                        Background="{DynamicResource SurfaceTertiaryBrush}"
+                                        CornerRadius="999">
+                                     <TextBlock FontSize="10"
+                                                FontWeight="SemiBold"
+                                                Foreground="{DynamicResource TextPrimaryBrush}"
+                                                Text="{Binding RecentBackups.Count}" />
+                                </Border>
+                            </Grid>
+                        </ListBoxItem>
+                    </ListBox>
+                </Grid>
+
+                <Border Grid.Row="2"
+                        Padding="18,16"
+                        Background="{DynamicResource ShellSidebarBrush}"
+                        BorderBrush="{DynamicResource CardBorderBrush}"
+                        BorderThickness="0,1,0,0">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="实例状态"
+                                       Style="{StaticResource CardEyebrowTextStyle}" />
+                            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                <Ellipse Width="7"
+                                         Height="7"
+                                         Margin="0,0,6,0"
+                                         VerticalAlignment="Center"
+                                         Fill="{DynamicResource SuccessBrush}" />
+                                <TextBlock Text="运行良好"
+                                           Foreground="{DynamicResource SuccessBrush}"
+                                           FontSize="11"
+                                           FontWeight="SemiBold" />
+                            </StackPanel>
+                        </Grid>
+
+                        <Border Margin="0,10,0,0"
+                                Padding="12"
+                                Background="{DynamicResource CardBackgroundBrush}"
+                                BorderBrush="{DynamicResource CardBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="10">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="环境类型"
+                                           Style="{StaticResource HintTextStyle}" />
+                                <TextBlock Grid.Column="1"
+                                           FontWeight="Medium"
+                                           Text="Local Windows" />
+                                <TextBlock Grid.Row="1"
+                                           Margin="0,8,0,0"
+                                           Text="实例节点"
+                                           Style="{StaticResource HintTextStyle}" />
+                                <TextBlock Grid.Row="1"
+                                           Grid.Column="1"
+                                           Margin="0,8,0,0"
+                                           FontFamily="Consolas, Cascadia Mono"
+                                           FontWeight="Medium"
+                                           Text="PZ-NODE-PROD-01" />
+                            </Grid>
+                        </Border>
+
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <Button Width="34"
+                                    Height="34"
+                                    Command="{Binding ToggleThemeCommand}"
+                                    Style="{StaticResource ToolbarIconButtonStyle}">
+                                <TextBlock FontFamily="Segoe MDL2 Assets"
+                                           FontSize="14"
+                                           Text="&#xE706;" />
+                            </Button>
+                            <Border Grid.Column="1"
+                                    Margin="10,0,0,0"
+                                    Padding="10,0"
+                                    VerticalAlignment="Center"
+                                    Background="{DynamicResource CardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10">
+                                <TextBlock VerticalAlignment="Center"
+                                           Text="{Binding CurrentThemeDisplayText, StringFormat=主题 {0}}" />
+                            </Border>
+                             <TextBlock Grid.Column="2"
+                                        VerticalAlignment="Center"
+                                        FontFamily="Consolas, Cascadia Mono"
+                                        Style="{StaticResource StatusMetaTextStyle}"
+                                        Text="v1.2.4" />
+                        </Grid>
                     </StackPanel>
                 </Border>
             </Grid>
         </Border>
 
-        <Border Grid.Row="1"
-                Margin="0,20,0,0"
-                Padding="20"
-                Style="{StaticResource CardBorderStyle}">
-            <TabControl>
-                <TabItem Header="总览">
-                    <pages:OverviewPage />
-                </TabItem>
-                <TabItem Header="玩家">
-                    <pages:PlayersPage />
-                </TabItem>
-                <TabItem Header="配置">
-                    <pages:ConfigPage />
-                </TabItem>
-                <TabItem Header="控制台">
-                    <pages:ConsolePage />
-                </TabItem>
-                <TabItem Header="模组">
-                    <pages:ModsPage />
-                </TabItem>
-                <TabItem Header="备份与回档">
-                    <pages:BackupPage />
-                </TabItem>
-            </TabControl>
-        </Border>
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="76" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="32" />
+            </Grid.RowDefinitions>
+
+            <Border Background="{DynamicResource ShellHeaderBrush}"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
+                    BorderThickness="0,0,0,1">
+                <Grid Margin="24,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel VerticalAlignment="Center"
+                                Orientation="Horizontal">
+                        <TextBlock FontFamily="Segoe MDL2 Assets"
+                                   FontSize="14"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="&#xE7F0;" />
+                        <TextBlock Margin="8,0,0,0"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="{Binding Profile.ServerName}" />
+                        <Rectangle Width="1"
+                                   Height="14"
+                                   Margin="12,0"
+                                   Fill="{DynamicResource CardBorderBrush}" />
+                        <Ellipse Width="8"
+                                 Height="8"
+                                 Margin="0,0,6,0"
+                                 VerticalAlignment="Center"
+                                 Fill="{DynamicResource SuccessBrush}" />
+                        <TextBlock Foreground="{DynamicResource SuccessBrush}"
+                                   FontWeight="SemiBold"
+                                   Text="{Binding StatusText}" />
+                    </StackPanel>
+
+                    <WrapPanel Grid.Column="1"
+                               VerticalAlignment="Center">
+                        <Button Margin="0,0,10,0"
+                                Command="{Binding StartServerCommand}"
+                                Content="启动"
+                                Style="{StaticResource PrimaryActionButtonStyle}" />
+                        <Button Margin="0,0,10,0"
+                                Command="{Binding SaveWorldCommand}"
+                                Content="保存世界"
+                                Style="{StaticResource ToolbarButtonStyle}" />
+                        <Button Margin="0,0,10,0"
+                                Command="{Binding RestartServerCommand}"
+                                Content="重启"
+                                Style="{StaticResource ToolbarButtonStyle}" />
+                        <Button Command="{Binding StopServerCommand}"
+                                Content="停止"
+                                Style="{StaticResource DangerActionButtonStyle}" />
+                    </WrapPanel>
+                </Grid>
+            </Border>
+
+            <Border Grid.Row="1"
+                    Background="{DynamicResource WindowBackgroundBrush}">
+                <Grid Margin="24">
+                    <pages:OverviewPage>
+                        <pages:OverviewPage.Style>
+                            <Style TargetType="pages:OverviewPage">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedWorkspacePage}" Value="{x:Static vm:WorkspacePage.Overview}">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </pages:OverviewPage.Style>
+                    </pages:OverviewPage>
+                    <pages:PlayersPage>
+                        <pages:PlayersPage.Style>
+                            <Style TargetType="pages:PlayersPage">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedWorkspacePage}" Value="{x:Static vm:WorkspacePage.Players}">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </pages:PlayersPage.Style>
+                    </pages:PlayersPage>
+                    <pages:ConfigPage>
+                        <pages:ConfigPage.Style>
+                            <Style TargetType="pages:ConfigPage">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedWorkspacePage}" Value="{x:Static vm:WorkspacePage.Config}">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </pages:ConfigPage.Style>
+                    </pages:ConfigPage>
+                    <pages:ConsolePage>
+                        <pages:ConsolePage.Style>
+                            <Style TargetType="pages:ConsolePage">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedWorkspacePage}" Value="{x:Static vm:WorkspacePage.Console}">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </pages:ConsolePage.Style>
+                    </pages:ConsolePage>
+                    <pages:ModsPage>
+                        <pages:ModsPage.Style>
+                            <Style TargetType="pages:ModsPage">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedWorkspacePage}" Value="{x:Static vm:WorkspacePage.Mods}">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </pages:ModsPage.Style>
+                    </pages:ModsPage>
+                    <pages:BackupPage>
+                        <pages:BackupPage.Style>
+                            <Style TargetType="pages:BackupPage">
+                                <Setter Property="Visibility" Value="Collapsed" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding SelectedWorkspacePage}" Value="{x:Static vm:WorkspacePage.Backup}">
+                                        <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </pages:BackupPage.Style>
+                    </pages:BackupPage>
+                </Grid>
+            </Border>
+
+            <Border Grid.Row="2"
+                    Background="{DynamicResource ShellFooterBrush}"
+                    BorderBrush="{DynamicResource CardBorderBrush}"
+                    BorderThickness="0,1,0,0">
+                <Grid Margin="16,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <StackPanel Orientation="Horizontal"
+                                VerticalAlignment="Center">
+                        <TextBlock FontFamily="Segoe MDL2 Assets"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource SuccessBrush}"
+                                   Text="&#xE73E;" />
+                        <TextBlock Margin="6,0,16,0"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="{Binding RuntimeDurationText}" />
+                        <TextBlock FontFamily="Segoe MDL2 Assets"
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="&#xE7F0;" />
+                        <TextBlock Margin="6,0,0,0"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   Text="{Binding ServerGameVersionText}" />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1"
+                                Orientation="Horizontal"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center">
+                        <TextBlock Foreground="{DynamicResource TextMutedBrush}"
+                                   Text="{Binding CurrentThemeDisplayText, StringFormat={}{0} Mode}" />
+                        <Rectangle Width="1"
+                                   Height="12"
+                                   Margin="12,0"
+                                   Fill="{DynamicResource CardBorderBrush}" />
+                        <TextBlock Foreground="{DynamicResource TextMutedBrush}"
+                                   Text="{Binding ServerLastUpdatedText}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+        </Grid>
     </Grid>
 </Window>

@@ -3,300 +3,655 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:PzServerManager.App.ViewModels"
              mc:Ignorable="d">
-    <Grid Margin="0,12,0,0">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <UserControl.Resources>
+        <SolidColorBrush x:Key="PlayerOnlineBadgeBackgroundBrush" Color="#D9F5E6" />
+        <SolidColorBrush x:Key="PlayerOnlineBadgeForegroundBrush" Color="#0F7A43" />
+        <SolidColorBrush x:Key="PlayerOfflineBadgeBackgroundBrush" Color="#E2E8F0" />
+        <SolidColorBrush x:Key="PlayerOfflineBadgeForegroundBrush" Color="#475569" />
+        <SolidColorBrush x:Key="PlayerDangerBadgeBackgroundBrush" Color="#FDE2E1" />
+        <SolidColorBrush x:Key="PlayerDangerBadgeForegroundBrush" Color="#B42318" />
+        <SolidColorBrush x:Key="PlayerAdminBadgeBackgroundBrush" Color="#E0ECFF" />
+        <SolidColorBrush x:Key="PlayerAdminBadgeForegroundBrush" Color="#1D4ED8" />
+        <SolidColorBrush x:Key="PlayerNormalBadgeBackgroundBrush" Color="#EEF2FF" />
+        <SolidColorBrush x:Key="PlayerNormalBadgeForegroundBrush" Color="#475467" />
 
-        <TextBlock Text="玩家"
-                   Style="{StaticResource SectionTitleTextStyle}" />
-
-        <Grid Grid.Row="1" Margin="0,16,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.65*" />
-                <ColumnDefinition Width="1.05*" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*" />
-            </Grid.RowDefinitions>
-
-            <Border Style="{StaticResource CardBorderStyle}">
+        <Style x:Key="PlayerListItemContainerStyle" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,0,6" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Grid>
+                            <Border x:Name="AccentBar"
+                                    Width="4"
+                                    Margin="0,8,0,8"
+                                    HorizontalAlignment="Left"
+                                    Background="Transparent"
+                                    CornerRadius="999" />
+                            <Border x:Name="Root"
+                                    Margin="8,0,0,0"
+                                    Padding="11"
+                                    Background="{DynamicResource SecondaryCardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="14">
+                                <ContentPresenter />
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource ShellHoverBrush}" />
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource SelectedSurfaceBrush}" />
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                <Setter TargetName="AccentBar" Property="Background" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PlayerMetricCardStyle" TargetType="Border" BasedOn="{StaticResource MetricCardBorderStyle}">
+            <Setter Property="Background" Value="{DynamicResource SecondaryCardBackgroundBrush}" />
+            <Setter Property="CornerRadius" Value="14" />
+        </Style>
+        <Style x:Key="PlayerBadgeBorderStyle" TargetType="Border">
+            <Setter Property="Padding" Value="8,3" />
+            <Setter Property="CornerRadius" Value="999" />
+            <Setter Property="Background" Value="{DynamicResource SurfaceTertiaryBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+        </Style>
+        <Style x:Key="PlayerBadgeTextStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+        </Style>
+        <Style x:Key="PlayerAccessBadgeBorderStyle" TargetType="Border" BasedOn="{StaticResource PlayerBadgeBorderStyle}">
+            <Setter Property="Background" Value="{StaticResource PlayerNormalBadgeBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding AccessLevelText}" Value="管理员">
+                    <Setter Property="Background" Value="{StaticResource PlayerAdminBadgeBackgroundBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding AccessLevelText}" Value="版主">
+                    <Setter Property="Background" Value="{StaticResource PlayerAdminBadgeBackgroundBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding AccessLevelText}" Value="监督员">
+                    <Setter Property="Background" Value="{StaticResource PlayerAdminBadgeBackgroundBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding AccessLevelText}" Value="GM">
+                    <Setter Property="Background" Value="{StaticResource PlayerAdminBadgeBackgroundBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding AccessLevelText}" Value="观察者">
+                    <Setter Property="Background" Value="{StaticResource PlayerAdminBadgeBackgroundBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PlayerAccessBadgeTextStyle" TargetType="TextBlock" BasedOn="{StaticResource PlayerBadgeTextStyle}">
+            <Setter Property="Foreground" Value="{StaticResource PlayerNormalBadgeForegroundBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding AccessLevelText}" Value="管理员">
+                    <Setter Property="Foreground" Value="{StaticResource PlayerAdminBadgeForegroundBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding AccessLevelText}" Value="版主">
+                    <Setter Property="Foreground" Value="{StaticResource PlayerAdminBadgeForegroundBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding AccessLevelText}" Value="监督员">
+                    <Setter Property="Foreground" Value="{StaticResource PlayerAdminBadgeForegroundBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding AccessLevelText}" Value="GM">
+                    <Setter Property="Foreground" Value="{StaticResource PlayerAdminBadgeForegroundBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding AccessLevelText}" Value="观察者">
+                    <Setter Property="Foreground" Value="{StaticResource PlayerAdminBadgeForegroundBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PlayerStatusBadgeBorderStyle" TargetType="Border" BasedOn="{StaticResource PlayerBadgeBorderStyle}">
+            <Setter Property="Background" Value="{StaticResource PlayerOfflineBadgeBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding StatusBadgeText}" Value="ACTIVE">
+                    <Setter Property="Background" Value="{StaticResource PlayerOnlineBadgeBackgroundBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PlayerStatusBadgeTextStyle" TargetType="TextBlock" BasedOn="{StaticResource PlayerBadgeTextStyle}">
+            <Setter Property="Foreground" Value="{StaticResource PlayerOfflineBadgeForegroundBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding StatusBadgeText}" Value="ACTIVE">
+                    <Setter Property="Foreground" Value="{StaticResource PlayerOnlineBadgeForegroundBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PlayerDangerStateBadgeBorderStyle" TargetType="Border" BasedOn="{StaticResource PlayerBadgeBorderStyle}">
+            <Setter Property="Background" Value="{StaticResource PlayerOfflineBadgeBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding AccountStateText}" Value="已封禁">
+                    <Setter Property="Background" Value="{StaticResource PlayerDangerBadgeBackgroundBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PlayerDangerStateBadgeTextStyle" TargetType="TextBlock" BasedOn="{StaticResource PlayerBadgeTextStyle}">
+            <Setter Property="Foreground" Value="{StaticResource PlayerOfflineBadgeForegroundBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding AccountStateText}" Value="已封禁">
+                    <Setter Property="Foreground" Value="{StaticResource PlayerDangerBadgeForegroundBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PlayerFormTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="Padding" Value="12,9" />
+        </Style>
+        <Style x:Key="PlayerCompactTextBoxStyle" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="FontSize" Value="12.5" />
+        </Style>
+        <Style x:Key="PlayerFormComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+            <Setter Property="MinHeight" Value="40" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="ItemContainerStyle" Value="{DynamicResource PlayerComboBoxItemStyle}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Border x:Name="Root"
+                                    MinHeight="{TemplateBinding MinHeight}"
+                                    Background="{DynamicResource InputBackgroundBrush}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="10">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="36" />
+                                    </Grid.ColumnDefinitions>
+                                    <ContentPresenter Margin="12,0,4,0"
+                                                      HorizontalAlignment="Stretch"
+                                                      VerticalAlignment="Center"
+                                                      Content="{TemplateBinding SelectionBoxItem}"
+                                                      ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
+                                                      ContentTemplateSelector="{TemplateBinding ItemTemplateSelector}" />
+                                    <Border Grid.Column="1"
+                                            Background="Transparent"
+                                            BorderBrush="{DynamicResource CardBorderBrush}"
+                                            BorderThickness="1,0,0,0">
+                                        <Path HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              Data="M 0 0 L 4 4 L 8 0"
+                                              Stroke="{DynamicResource TextSecondaryBrush}"
+                                              StrokeThickness="1.5"
+                                              Stretch="None" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+                            <ToggleButton x:Name="DropDownToggle"
+                                          Focusable="False"
+                                          ClickMode="Press"
+                                          Background="Transparent"
+                                          BorderBrush="Transparent"
+                                          BorderThickness="0"
+                                          OverridesDefaultStyle="True"
+                                          IsChecked="{Binding IsDropDownOpen, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}">
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Border Background="Transparent" />
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
+                            <Popup x:Name="PART_Popup"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   Placement="Bottom"
+                                   PopupAnimation="Fade">
+                                <Border Margin="0,6,0,0"
+                                        MinWidth="{Binding ActualWidth, RelativeSource={RelativeSource TemplatedParent}}"
+                                        Background="{DynamicResource CardBackgroundBrush}"
+                                        BorderBrush="{DynamicResource CardBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="12">
+                                    <ScrollViewer MaxHeight="320"
+                                                  CanContentScroll="True"
+                                                  VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter />
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger SourceName="DropDownToggle" Property="IsChecked" Value="True">
+                                <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Root" Property="Opacity" Value="0.6" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PlayerCompactComboBoxStyle" TargetType="ComboBox" BasedOn="{StaticResource PlayerFormComboBoxStyle}">
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="Padding" Value="10,7" />
+            <Setter Property="FontSize" Value="12.5" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <Style x:Key="PlayerComboBoxItemStyle" TargetType="ComboBoxItem">
+            <Setter Property="Foreground" Value="{DynamicResource TextPrimaryBrush}" />
+            <Setter Property="Padding" Value="12,9" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBoxItem">
+                        <Border x:Name="Root"
+                                Background="Transparent"
+                                CornerRadius="8">
+                            <ContentPresenter Margin="{TemplateBinding Padding}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsHighlighted" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource ShellHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource SelectedSurfaceBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PlayerActionLogListBoxStyle" TargetType="ListBox">
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style x:Key="PlayerActionLogItemStyle" TargetType="ListBoxItem">
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="Root"
+                                Padding="12,10"
+                                Background="{DynamicResource SecondaryCardBackgroundBrush}"
+                                BorderBrush="{DynamicResource CardBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="12">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource ShellHoverBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="PlayerLogLevelBadgeBorderStyle" TargetType="Border" BasedOn="{StaticResource PlayerBadgeBorderStyle}">
+            <Setter Property="Background" Value="{StaticResource PlayerOfflineBadgeBackgroundBrush}" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Level}" Value="信息">
+                    <Setter Property="Background" Value="{StaticResource PlayerOnlineBadgeBackgroundBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Level}" Value="警告">
+                    <Setter Property="Background" Value="#FFF6E4" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Level}" Value="错误">
+                    <Setter Property="Background" Value="{StaticResource PlayerDangerBadgeBackgroundBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PlayerLogLevelBadgeTextStyle" TargetType="TextBlock" BasedOn="{StaticResource PlayerBadgeTextStyle}">
+            <Setter Property="Foreground" Value="{StaticResource PlayerOfflineBadgeForegroundBrush}" />
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Level}" Value="信息">
+                    <Setter Property="Foreground" Value="{StaticResource PlayerOnlineBadgeForegroundBrush}" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Level}" Value="警告">
+                    <Setter Property="Foreground" Value="#B54708" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding Level}" Value="错误">
+                    <Setter Property="Foreground" Value="{StaticResource PlayerDangerBadgeForegroundBrush}" />
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="PlayerDarkActionButtonStyle" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+            <Setter Property="Foreground" Value="White" />
+            <Setter Property="Background" Value="#17202B" />
+            <Setter Property="BorderBrush" Value="#17202B" />
+            <Setter Property="MinHeight" Value="36" />
+            <Setter Property="Padding" Value="14,7" />
+        </Style>
+    </UserControl.Resources>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="1.55*" />
+            <ColumnDefinition Width="18" />
+            <ColumnDefinition Width="440" />
+        </Grid.ColumnDefinitions>
+        <Border Style="{StaticResource CardBorderStyle}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
                 <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
-
-                    <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-
-                        <StackPanel>
-                            <TextBlock Text="在线玩家与管理入口" Style="{StaticResource CardTitleTextStyle}" />
-                            <TextBlock Margin="0,8,0,0"
-                                       Text="{Binding PlayerSummary}"
-                                       Style="{StaticResource HintTextStyle}" />
-                            <TextBlock Margin="0,4,0,0"
-                                       Text="{Binding PlayerStatusMessage}"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                        </StackPanel>
-
-                        <Button Grid.Column="1"
-                                MinWidth="120"
-                                Padding="16,8"
-                                Command="{Binding RefreshPlayersCommand}"
-                                Content="刷新在线玩家" />
-
-                        <Grid Grid.Row="1" Grid.ColumnSpan="2" Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                        <TextBlock Text="玩家目录" Style="{StaticResource CardTitleTextStyle}" />
+                        <TextBlock Margin="0,8,0,0" Text="{Binding PlayerWorkspaceSummaryText}" Style="{StaticResource MetricValueTextStyle}" />
+                        <TextBlock Margin="0,6,0,0" Text="{Binding PlayerWorkspaceDetailText}" Style="{StaticResource HintTextStyle}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Top">
+                        <Button Command="{Binding RefreshPlayersCommand}" Content="刷新在线玩家" Style="{StaticResource PrimaryActionButtonStyle}" />
+                        <TextBlock Margin="0,10,0,0" HorizontalAlignment="Right" Text="{Binding PlayerStatusMessage}" Style="{StaticResource StatusMetaTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+                <Grid Grid.Row="1" Margin="0,16,0,0">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox Text="{Binding PlayerSearchText, UpdateSourceTrigger=PropertyChanged}" />
+                    <CheckBox Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center" Content="仅看在线" IsChecked="{Binding ShowOnlyOnlinePlayers}" />
+                </Grid>
+                <ListBox Grid.Row="2" Margin="0,16,0,0" HorizontalAlignment="Left" SelectedValue="{Binding SelectedPlayerFilterMode, Mode=TwoWay}" SelectedValuePath="Tag" Style="{StaticResource SegmentedListBoxStyle}">
+                    <ListBox.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ListBox.ItemsPanel>
+                    <ListBoxItem Tag="{x:Static vm:PlayerFilterMode.All}" Content="全部" Style="{StaticResource SegmentedListBoxItemStyle}" />
+                    <ListBoxItem Tag="{x:Static vm:PlayerFilterMode.Online}" Content="在线" Style="{StaticResource SegmentedListBoxItemStyle}" />
+                    <ListBoxItem Tag="{x:Static vm:PlayerFilterMode.AdminLike}" Content="管理" Style="{StaticResource SegmentedListBoxItemStyle}" />
+                    <ListBoxItem Tag="{x:Static vm:PlayerFilterMode.Normal}" Content="普通" Style="{StaticResource SegmentedListBoxItemStyle}" />
+                </ListBox>
+                <ListBox Grid.Row="3" Margin="0,18,0,0" ItemContainerStyle="{StaticResource PlayerListItemContainerStyle}" ItemsSource="{Binding PlayerCollectionView}" SelectedItem="{Binding SelectedPlayer, Mode=TwoWay}" ScrollViewer.HorizontalScrollBarVisibility="Disabled" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Border Width="36" Height="36" VerticalAlignment="Top" Background="{DynamicResource ShellActiveBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="18">
+                                    <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding DisplayInitial}" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
+                                </Border>
+                                <StackPanel Grid.Column="1" Margin="9,0,0,0">
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock VerticalAlignment="Center" Text="{Binding UserName}" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <Border Margin="8,0,0,0" VerticalAlignment="Center" Style="{StaticResource PlayerAccessBadgeBorderStyle}">
+                                            <TextBlock Text="{Binding AccessLevelText}" Style="{StaticResource PlayerAccessBadgeTextStyle}" />
+                                        </Border>
+                                    </StackPanel>
+                                    <TextBlock Margin="0,3,0,0" Text="{Binding TaglineText}" Style="{StaticResource HintTextStyle}" />
+                                    <TextBlock Margin="0,1,0,0" Text="{Binding ListDescriptionText}" Style="{StaticResource StatusMetaTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                                <StackPanel Grid.Column="2" Margin="8,0,0,0" HorizontalAlignment="Right">
+                                    <Border HorizontalAlignment="Right" Style="{StaticResource PlayerStatusBadgeBorderStyle}">
+                                        <TextBlock Text="{Binding StatusBadgeText}" Style="{StaticResource PlayerStatusBadgeTextStyle}" />
+                                    </Border>
+                                    <TextBlock Margin="0,7,0,0" HorizontalAlignment="Right" Text="{Binding RelativeLastSeenText}" Style="{StaticResource BodyTextStyle}" />
+                                    <Border Margin="0,4,0,0" HorizontalAlignment="Right" Style="{StaticResource PlayerDangerStateBadgeBorderStyle}">
+                                        <TextBlock Text="{Binding AccountStateText}" Style="{StaticResource PlayerDangerStateBadgeTextStyle}" />
+                                    </Border>
+                                </StackPanel>
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+            </Grid>
+        </Border>
+        <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <Border Style="{StaticResource CardBorderStyle}">
+                    <StackPanel>
+                        <Grid>
                             <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-
-                            <TextBox Padding="10,8"
-                                     Text="{Binding PlayerSearchText, UpdateSourceTrigger=PropertyChanged}" />
-                            <CheckBox Grid.Column="1"
-                                      Margin="12,0,0,0"
-                                      VerticalAlignment="Center"
-                                      Content="仅看在线"
-                                      IsChecked="{Binding ShowOnlyOnlinePlayers}" />
+                            <Border Width="60" Height="60" Background="{DynamicResource ShellActiveBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1" CornerRadius="30">
+                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding SelectedPlayer.DisplayInitial}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource AccentBrush}" />
+                            </Border>
+                            <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding SelectedPlayer.UserName, TargetNullValue=尚未选择玩家}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                                <TextBlock Margin="0,6,0,0" Text="{Binding SelectedPlayerSummary}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
+                                <TextBlock Margin="0,4,0,0" Text="{Binding SelectedPlayerProfileHintText}" Style="{StaticResource StatusMetaTextStyle}" TextWrapping="Wrap" />
+                            </StackPanel>
+                            <Border Grid.Column="2"
+                                    VerticalAlignment="Top"
+                                    DataContext="{Binding SelectedPlayer}"
+                                    Style="{StaticResource PlayerStatusBadgeBorderStyle}">
+                                <TextBlock Text="{Binding StatusBadgeText, TargetNullValue=IDLE}"
+                                           Style="{StaticResource PlayerStatusBadgeTextStyle}" />
+                            </Border>
                         </Grid>
-                    </Grid>
-
-                    <DataGrid Grid.Row="1"
-                              Margin="0,16,0,0"
-                              AutoGenerateColumns="False"
-                              CanUserAddRows="False"
-                              HeadersVisibility="Column"
-                              IsReadOnly="True"
-                              ItemsSource="{Binding PlayerCollectionView}"
-                              SelectedItem="{Binding SelectedPlayer, Mode=TwoWay}">
-                        <DataGrid.Columns>
-                            <DataGridTextColumn Binding="{Binding UserName}" Header="玩家名" Width="1.2*" />
-                            <DataGridTextColumn Binding="{Binding StatusText}" Header="状态" Width="90" />
-                            <DataGridTextColumn Binding="{Binding AccessLevelText}" Header="权限" Width="110" />
-                            <DataGridTextColumn Binding="{Binding LastSeenText}" Header="最近在线" Width="180" />
-                            <DataGridTextColumn Binding="{Binding Note}" Header="备注" Width="*" />
-                        </DataGrid.Columns>
-
-                        <DataGrid.RowStyle>
-                            <Style TargetType="DataGridRow">
-                                <Setter Property="Tag"
-                                        Value="{Binding DataContext, RelativeSource={RelativeSource AncestorType=DataGrid}}" />
-                                <Setter Property="ContextMenu">
-                                    <Setter.Value>
-                                        <ContextMenu>
-                                            <MenuItem Header="设为管理员"
-                                                      Command="{Binding PlacementTarget.Tag.SetPlayerAdminCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                            <MenuItem Header="设为版主"
-                                                      Command="{Binding PlacementTarget.Tag.SetPlayerModeratorCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                            <MenuItem Header="恢复普通玩家"
-                                                      Command="{Binding PlacementTarget.Tag.ClearPlayerAccessLevelCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                            <Separator />
-                                            <MenuItem Header="传送到该玩家"
-                                                      Command="{Binding PlacementTarget.Tag.TeleportToPlayerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                            <MenuItem Header="语音封禁"
-                                                      Command="{Binding PlacementTarget.Tag.VoiceBanPlayerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                            <MenuItem Header="解除语音封禁"
-                                                      Command="{Binding PlacementTarget.Tag.VoiceUnbanPlayerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                            <Separator />
-                                            <MenuItem Header="踢出玩家"
-                                                      Command="{Binding PlacementTarget.Tag.KickPlayerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                            <MenuItem Header="封禁玩家"
-                                                      Command="{Binding PlacementTarget.Tag.BanPlayerCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                            <MenuItem Header="填充用户名到控制台"
-                                                      Command="{Binding PlacementTarget.Tag.FillPlayerNameIntoConsoleCommand, RelativeSource={RelativeSource AncestorType=ContextMenu}}"
-                                                      CommandParameter="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource AncestorType=ContextMenu}}" />
-                                        </ContextMenu>
-                                    </Setter.Value>
-                                </Setter>
-                            </Style>
-                        </DataGrid.RowStyle>
-                    </DataGrid>
-                </Grid>
-            </Border>
-
-            <ScrollViewer Grid.Column="1" Margin="16,0,0,0" VerticalScrollBarVisibility="Auto">
-                <StackPanel>
-                    <Border Style="{StaticResource CardBorderStyle}">
-                        <StackPanel>
-                            <TextBlock Text="当前选中玩家" Style="{StaticResource CardTitleTextStyle}" />
-                            <TextBlock Margin="0,12,0,0"
-                                       Text="{Binding SelectedPlayerSummary}"
-                                       FontSize="18"
-                                       FontWeight="SemiBold"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Margin="0,8,0,0"
-                                       Text="右键玩家行可直接提权，也可以在这里做更完整的管理操作。"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
-                        <StackPanel>
-                            <TextBlock Text="权限管理" Style="{StaticResource CardTitleTextStyle}" />
-                            <ComboBox Margin="0,12,0,0"
-                                      DisplayMemberPath="DisplayName"
-                                      ItemsSource="{Binding PlayerAccessLevelOptions}"
-                                      SelectedItem="{Binding SelectedPlayerAccessLevel, Mode=TwoWay}" />
-                            <Button Margin="0,12,0,0"
-                                    Padding="14,8"
-                                    Command="{Binding ApplyPlayerAccessLevelCommand}"
-                                    Content="应用权限" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
-                        <StackPanel>
-                            <TextBlock Text="按技能发经验" Style="{StaticResource CardTitleTextStyle}" />
-                            <ComboBox Margin="0,12,0,0"
-                                      DisplayMemberPath="DisplayName"
-                                      ItemsSource="{Binding PlayerSkillOptions}"
-                                      SelectedItem="{Binding SelectedPlayerSkill, Mode=TwoWay}" />
+                        <Grid Margin="0,18,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <Border Style="{StaticResource PlayerMetricCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="权限级别" Style="{StaticResource CardEyebrowTextStyle}" />
+                                    <TextBlock Margin="0,8,0,0" Text="{Binding SelectedPlayerAccessMetricText}" Style="{StaticResource MetricValueTextStyle}" />
+                                    <TextBlock Margin="0,6,0,0" Text="{Binding SelectedPlayerAccessMetricDetailText}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" Style="{StaticResource PlayerMetricCardStyle}">
+                                <StackPanel>
+                                    <TextBlock Text="最近在线" Style="{StaticResource CardEyebrowTextStyle}" />
+                                    <TextBlock Margin="0,8,0,0" Text="{Binding SelectedPlayerLastSeenMetricText}" Style="{StaticResource MetricValueTextStyle}" />
+                                    <TextBlock Margin="0,6,0,0" Text="{Binding SelectedPlayerLastSeenMetricDetailText}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                        <Grid Margin="0,18,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                            <TextBlock Text="记录来源" Style="{StaticResource FieldLabelTextStyle}" />
+                            <TextBlock Grid.Row="1" Margin="0,6,0,0" Text="{Binding SelectedPlayerSourceText}" Style="{StaticResource BodyTextStyle}" TextWrapping="Wrap" />
+                            <TextBlock Grid.Column="2" Text="账号状态" Style="{StaticResource FieldLabelTextStyle}" />
+                            <TextBlock Grid.Column="2" Grid.Row="1" Margin="0,6,0,0" Text="{Binding SelectedPlayerAccountStateText}" Style="{StaticResource BodyTextStyle}" TextWrapping="Wrap" />
+                        </Grid>
+                        <TextBlock Margin="0,18,0,0" Text="备注与档案说明" Style="{StaticResource FieldLabelTextStyle}" />
+                        <TextBlock Margin="0,6,0,0" Text="{Binding SelectedPlayerDetailNoteText}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+                <Border Margin="0,18,0,0" Style="{StaticResource SecondaryCardBorderStyle}">
+                    <TextBlock Text="{Binding PlayerStatusMessage}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
+                </Border>
+                <Border Margin="0,18,0,0" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel>
+                        <TextBlock Text="权限与安全" Style="{StaticResource CardTitleTextStyle}" />
+                        <Grid Margin="0,14,0,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="12" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                            <StackPanel>
+                                <TextBlock Text="访问级别" Style="{StaticResource FieldLabelTextStyle}" />
+                                <ComboBox Margin="0,6,0,0"
+                                          DisplayMemberPath="DisplayName"
+                                          ItemsSource="{Binding PlayerAccessLevelOptions}"
+                                          SelectedItem="{Binding SelectedPlayerAccessLevel, Mode=TwoWay}"
+                                          Style="{StaticResource PlayerFormComboBoxStyle}" />
+                                <Button Margin="0,12,0,0" Command="{Binding ApplyPlayerAccessLevelCommand}" Content="应用权限" Style="{StaticResource PrimaryActionButtonStyle}" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="即时限制" Style="{StaticResource FieldLabelTextStyle}" />
+                                <WrapPanel Margin="0,6,0,0">
+                                    <Button Margin="0,0,8,8" Command="{Binding VoiceBanPlayerCommand}" Content="语音封禁" Style="{StaticResource ToolbarButtonStyle}" />
+                                    <Button Margin="0,0,8,8" Command="{Binding VoiceUnbanPlayerCommand}" Content="解除语音封禁" Style="{StaticResource ToolbarButtonStyle}" />
+                                    <Button Margin="0,0,8,8" Command="{Binding FillPlayerNameIntoConsoleCommand}" Content="填充用户名到控制台" Style="{StaticResource ToolbarButtonStyle}" />
+                                </WrapPanel>
+                                <WrapPanel Margin="0,4,0,0">
+                                    <Button Margin="0,0,8,8" Command="{Binding TeleportToPlayerCommand}" Content="传送到该玩家" Style="{StaticResource ToolbarButtonStyle}" />
+                                    <Button Margin="0,0,8,8" Command="{Binding TeleportPlayerToPlayerCommand}" Content="传送到其他在线玩家" Style="{StaticResource ToolbarButtonStyle}" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+                <Border Margin="0,18,0,0" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel>
+                        <TextBlock Text="资源发放与成长" Style="{StaticResource CardTitleTextStyle}" />
+                        <TextBlock Margin="0,8,0,0"
+                                   Text="围绕当前选中玩家快速发放技能经验与物资，保持紧凑的一线运营操作节奏。"
+                                   Style="{StaticResource HintTextStyle}"
+                                   TextWrapping="Wrap" />
+                        <StackPanel Margin="0,14,0,0">
+                            <TextBlock Text="发放经验 (XP)"
+                                       Style="{StaticResource FieldLabelTextStyle}" />
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="88" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <ComboBox Grid.Column="0"
+                                          DisplayMemberPath="DisplayName"
+                                          ItemsSource="{Binding PlayerSkillOptions}"
+                                          SelectedItem="{Binding SelectedPlayerSkill, Mode=TwoWay}"
+                                          Style="{StaticResource PlayerCompactComboBoxStyle}" />
+                                <TextBox Grid.Column="2"
+                                         Text="{Binding PlayerXpAmountInput, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource PlayerCompactTextBoxStyle}" />
+                                <Button Grid.Column="4"
+                                        MinWidth="78"
+                                        Command="{Binding GiveXpToPlayerCommand}"
+                                        Content="发放"
+                                        Style="{StaticResource PrimaryActionButtonStyle}" />
+                            </Grid>
                             <TextBlock Margin="0,8,0,0"
                                        Text="{Binding SelectedPlayerSkill.Description}"
                                        Style="{StaticResource HintTextStyle}"
                                        TextWrapping="Wrap" />
-                            <TextBlock Margin="0,12,0,0" Text="经验值" />
-                            <TextBox Margin="0,6,0,0"
-                                     Padding="10,8"
-                                     Text="{Binding PlayerXpAmountInput, UpdateSourceTrigger=PropertyChanged}" />
-                            <WrapPanel Margin="0,12,0,0">
-                                <Button Margin="0,0,8,8"
-                                        Padding="12,6"
-                                        Command="{Binding ApplyPlayerXpPresetCommand}"
-                                        CommandParameter="100"
-                                        Content="+100" />
-                                <Button Margin="0,0,8,8"
-                                        Padding="12,6"
-                                        Command="{Binding ApplyPlayerXpPresetCommand}"
-                                        CommandParameter="500"
-                                        Content="+500" />
-                                <Button Margin="0,0,8,8"
-                                        Padding="12,6"
-                                        Command="{Binding ApplyPlayerXpPresetCommand}"
-                                        CommandParameter="1000"
-                                        Content="+1000" />
-                                <Button Margin="0,0,8,8"
-                                        Padding="12,6"
-                                        Command="{Binding ApplyPlayerXpPresetCommand}"
-                                        CommandParameter="5000"
-                                        Content="+5000" />
-                            </WrapPanel>
-                            <Button Margin="0,12,0,0"
-                                    Padding="14,8"
-                                    Command="{Binding GiveXpToPlayerCommand}"
-                                    Content="发放技能经验" />
+
+                            <TextBlock Margin="0,18,0,0"
+                                       Text="发放物品"
+                                       Style="{StaticResource FieldLabelTextStyle}" />
+                            <Grid Margin="0,8,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="76" />
+                                    <ColumnDefinition Width="10" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <Grid Grid.Column="0">
+                                    <TextBox Padding="34,7,10,7"
+                                             Text="{Binding PlayerItemScript, UpdateSourceTrigger=PropertyChanged}"
+                                             Style="{StaticResource PlayerCompactTextBoxStyle}" />
+                                    <Border Width="20"
+                                            Height="20"
+                                            Margin="10,0,0,0"
+                                            HorizontalAlignment="Left"
+                                            VerticalAlignment="Center"
+                                            Background="{DynamicResource SurfaceTertiaryBrush}"
+                                            BorderBrush="{DynamicResource CardBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="6">
+                                        <TextBlock HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center"
+                                                   Text="ID"
+                                                   FontSize="9"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextMutedBrush}" />
+                                    </Border>
+                                </Grid>
+                                <TextBox Grid.Column="2"
+                                         Text="{Binding PlayerItemCountInput, UpdateSourceTrigger=PropertyChanged}"
+                                         Style="{StaticResource PlayerCompactTextBoxStyle}" />
+                                <Button Grid.Column="4"
+                                        MinWidth="78"
+                                        Command="{Binding GiveItemToPlayerCommand}"
+                                        Content="发放"
+                                        Style="{StaticResource PlayerDarkActionButtonStyle}" />
+                            </Grid>
                         </StackPanel>
-                    </Border>
-
-                    <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
-                        <StackPanel>
-                            <TextBlock Text="物资发放" Style="{StaticResource CardTitleTextStyle}" />
-                            <TextBlock Margin="0,12,0,0" Text="物资脚本名" />
-                            <TextBox Margin="0,6,0,0"
-                                     Padding="10,8"
-                                     Text="{Binding PlayerItemScript, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Margin="0,12,0,0" Text="数量" />
-                            <TextBox Margin="0,6,0,0"
-                                     Padding="10,8"
-                                     Text="{Binding PlayerItemCountInput, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button Margin="0,12,0,0"
-                                    Padding="14,8"
-                                    Command="{Binding GiveItemToPlayerCommand}"
-                                    Content="发放物资" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
-                        <StackPanel>
-                            <TextBlock Text="管理命令" Style="{StaticResource CardTitleTextStyle}" />
-                            <TextBlock Margin="0,12,0,0" Text="踢出原因" />
-                            <TextBox Margin="0,6,0,0"
-                                     Padding="10,8"
-                                     Text="{Binding PlayerKickReasonInput, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button Margin="0,12,0,0"
-                                    Padding="14,8"
-                                    Command="{Binding KickPlayerCommand}"
-                                    Content="踢出玩家" />
-
-                            <Button Margin="0,12,0,0"
-                                    Padding="14,8"
-                                    Command="{Binding TeleportToPlayerCommand}"
-                                    Content="传送到选中玩家" />
-                            <Button Margin="0,12,0,0"
-                                    Padding="14,8"
-                                    Command="{Binding TeleportPlayerToPlayerCommand}"
-                                    Content="传送选中玩家到其他在线玩家" />
-
-                            <WrapPanel Margin="0,12,0,0">
-                                <Button Margin="0,0,8,8"
-                                        Padding="14,8"
-                                        Command="{Binding VoiceBanPlayerCommand}"
-                                        Content="语音封禁" />
-                                <Button Margin="0,0,8,8"
-                                        Padding="14,8"
-                                        Command="{Binding VoiceUnbanPlayerCommand}"
-                                        Content="解除语音封禁" />
-                            </WrapPanel>
-
-                            <TextBlock Margin="0,18,0,0" Text="封禁原因" />
-                            <TextBox Margin="0,6,0,0"
-                                     Padding="10,8"
-                                     Text="{Binding PlayerBanReasonInput, UpdateSourceTrigger=PropertyChanged}" />
-                            <Button Margin="0,12,0,0"
-                                    Padding="14,8"
-                                    Command="{Binding BanPlayerCommand}"
-                                    Content="封禁玩家" />
-
-                            <Button Margin="0,18,0,0"
-                                    Padding="14,8"
-                                    Command="{Binding FillPlayerNameIntoConsoleCommand}"
-                                    Content="填充用户名到控制台" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
-                        <StackPanel>
-                            <TextBlock Text="玩家操作回显" Style="{StaticResource CardTitleTextStyle}" />
-                            <TextBlock Margin="0,8,0,0"
-                                       Text="{Binding PlayerActionSummary}"
-                                       Style="{StaticResource HintTextStyle}" />
-                            <DataGrid Margin="0,12,0,0"
-                                      AutoGenerateColumns="False"
-                                      CanUserAddRows="False"
-                                      HeadersVisibility="Column"
-                                      IsReadOnly="True"
-                                      ItemsSource="{Binding PlayerActionLogs}">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Binding="{Binding TimestampText}" Header="时间" Width="78" />
-                                    <DataGridTextColumn Binding="{Binding Level}" Header="级别" Width="70" />
-                                    <DataGridTextColumn Binding="{Binding Category}" Header="分类" Width="80" />
-                                    <DataGridTextColumn Binding="{Binding Message}" Header="内容" Width="*" />
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-            </ScrollViewer>
-        </Grid>
+                    </StackPanel>
+                </Border>
+                <Border Margin="0,18,0,0" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel>
+                        <TextBlock Text="针对该玩家的操作日志" Style="{StaticResource CardTitleTextStyle}" />
+                        <TextBlock Margin="0,8,0,0" Text="{Binding PlayerActionSummary}" Style="{StaticResource HintTextStyle}" />
+                        <ListBox Margin="0,12,0,0"
+                                 ItemContainerStyle="{StaticResource PlayerActionLogItemStyle}"
+                                 ItemsSource="{Binding PlayerActionLogs}"
+                                 Style="{StaticResource PlayerActionLogListBoxStyle}">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock VerticalAlignment="Center"
+                                                   Text="{Binding TimestampText}"
+                                                   Style="{StaticResource ConsoleMetaTextStyle}" />
+                                        <Border Grid.Column="1"
+                                                Margin="10,0,10,0"
+                                                VerticalAlignment="Center"
+                                                Style="{StaticResource PlayerLogLevelBadgeBorderStyle}">
+                                            <TextBlock Text="{Binding Level}"
+                                                       Style="{StaticResource PlayerLogLevelBadgeTextStyle}" />
+                                        </Border>
+                                        <StackPanel Grid.Column="2">
+                                            <TextBlock Text="{Binding Category}"
+                                                       Style="{StaticResource FieldLabelTextStyle}" />
+                                            <TextBlock Margin="0,4,0,0"
+                                                       Text="{Binding Message}"
+                                                       Style="{StaticResource BodyTextStyle}"
+                                                       TextWrapping="Wrap" />
+                                        </StackPanel>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </StackPanel>
+                </Border>
+                <Border Margin="0,18,0,0" Style="{StaticResource CardBorderStyle}">
+                    <StackPanel>
+                        <TextBlock Text="危险区域" Style="{StaticResource CardTitleTextStyle}" />
+                        <TextBlock Margin="0,8,0,0" Text="以下操作会直接影响玩家连接状态与账号权限，请确认目标玩家和原因。" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
+                        <TextBlock Margin="0,14,0,4" Text="踢出原因" Style="{StaticResource FieldLabelTextStyle}" />
+                        <TextBox Text="{Binding PlayerKickReasonInput, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource PlayerFormTextBoxStyle}" />
+                        <Button Margin="0,12,0,0" Command="{Binding KickPlayerCommand}" Content="踢出玩家" Style="{StaticResource DangerActionButtonStyle}" />
+                        <TextBlock Margin="0,16,0,4" Text="封禁原因" Style="{StaticResource FieldLabelTextStyle}" />
+                        <TextBox Text="{Binding PlayerBanReasonInput, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource PlayerFormTextBoxStyle}" />
+                        <Button Margin="0,12,0,0" Command="{Binding BanPlayerCommand}" Content="封禁玩家" Style="{StaticResource DangerActionButtonStyle}" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </UserControl>

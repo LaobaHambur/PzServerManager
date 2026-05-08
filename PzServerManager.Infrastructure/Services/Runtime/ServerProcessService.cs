@@ -74,6 +74,7 @@ public sealed class ServerProcessService : IServerProcessService
         UpdateSnapshot(snapshot =>
         {
             snapshot.Status = ServerStatus.Starting;
+            snapshot.ProcessId = null;
             snapshot.LastErrorSummary = "正在启动服务器进程。";
             snapshot.StartedAt = DateTime.Now;
             snapshot.LastExitedAt = null;
@@ -100,6 +101,11 @@ public sealed class ServerProcessService : IServerProcessService
             _process = process;
             _inputWriter = process.StandardInput;
         }
+
+        UpdateSnapshot(snapshot =>
+        {
+            snapshot.ProcessId = process.Id;
+        });
 
         process.BeginOutputReadLine();
         process.BeginErrorReadLine();
@@ -226,6 +232,8 @@ public sealed class ServerProcessService : IServerProcessService
         UpdateSnapshot(snapshot =>
         {
             snapshot.Status = exitCode == 0 ? ServerStatus.Stopped : ServerStatus.Error;
+            snapshot.ProcessId = null;
+            snapshot.OnlinePlayerCount = 0;
             snapshot.LastErrorSummary = exitCode == 0
                 ? "服务器已停止。"
                 : $"服务器进程异常退出，退出码：{exitCode}";
@@ -262,6 +270,7 @@ public sealed class ServerProcessService : IServerProcessService
         return new ServerRuntimeSnapshot
         {
             Status = source.Status,
+            ProcessId = source.ProcessId,
             OnlinePlayerCount = source.OnlinePlayerCount,
             ControlMode = source.ControlMode,
             LastErrorSummary = source.LastErrorSummary,

@@ -70,6 +70,10 @@ public sealed class PlayerDirectoryService : IPlayerDirectoryService
                     IsOnline = false,
                     AccessLevel = accessLevel,
                     LastSeenAt = lastSeenAt,
+                    IsBanned = banned,
+                    IsFromWhitelist = true,
+                    IsFromWorldSave = false,
+                    IsRuntimeDiscovered = false,
                     Note = note
                 };
             }
@@ -105,8 +109,25 @@ public sealed class PlayerDirectoryService : IPlayerDirectoryService
             while (reader.Read())
             {
                 var userName = reader.GetString(0).Trim();
-                if (string.IsNullOrWhiteSpace(userName) || players.ContainsKey(userName))
+                if (string.IsNullOrWhiteSpace(userName))
                 {
+                    continue;
+                }
+
+                if (players.TryGetValue(userName, out var existingRecord))
+                {
+                    players[userName] = new PlayerRecord
+                    {
+                        UserName = existingRecord.UserName,
+                        IsOnline = existingRecord.IsOnline,
+                        AccessLevel = existingRecord.AccessLevel,
+                        LastSeenAt = existingRecord.LastSeenAt,
+                        IsBanned = existingRecord.IsBanned,
+                        IsFromWhitelist = existingRecord.IsFromWhitelist,
+                        IsFromWorldSave = true,
+                        IsRuntimeDiscovered = existingRecord.IsRuntimeDiscovered,
+                        Note = existingRecord.Note
+                    };
                     continue;
                 }
 
@@ -116,6 +137,10 @@ public sealed class PlayerDirectoryService : IPlayerDirectoryService
                     IsOnline = false,
                     AccessLevel = PlayerAccessLevel.None,
                     LastSeenAt = null,
+                    IsBanned = false,
+                    IsFromWhitelist = false,
+                    IsFromWorldSave = true,
+                    IsRuntimeDiscovered = false,
                     Note = "来自 players.db 角色记录"
                 };
             }

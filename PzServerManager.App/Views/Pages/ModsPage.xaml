@@ -3,490 +3,891 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:converters="clr-namespace:PzServerManager.App.Converters"
+             xmlns:vm="clr-namespace:PzServerManager.App.ViewModels"
              mc:Ignorable="d">
-    <Grid Margin="0,12,0,0">
+    <UserControl.Resources>
+        <converters:FirstCharConverter x:Key="FirstCharConverter" />
+        <converters:StringIsNullOrEmptyConverter x:Key="StringIsNullOrEmpty" />
+        <BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+        <converters:NullToVisibilityConverter x:Key="NullToVisibilityConverter" />
+
+        <!-- 行状态色 -->
+        <SolidColorBrush x:Key="RowConflictIconBrush" Color="#F59E0B" />
+        <SolidColorBrush x:Key="RowInstalledIconBrush" Color="#10B981" />
+        <SolidColorBrush x:Key="RowEnabledIconBrush" Color="#0EA5E9" />
+        <SolidColorBrush x:Key="RowPendingIconBrush" Color="#8291A3" />
+        <SolidColorBrush x:Key="RowHoverBrush" Color="#F8FBFF" />
+        <SolidColorBrush x:Key="RowSelectedBgBrush" Color="#F0F7FF" />
+        <SolidColorBrush x:Key="RowDivideBrush" Color="#E8EDF2" />
+        <SolidColorBrush x:Key="AccentBlueBrush" Color="#0EA5E9" />
+        <SolidColorBrush x:Key="HeaderBgBrush" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="InputBgBrush" Color="#F4F6FA" />
+        <SolidColorBrush x:Key="InputPlaceholderBrush" Color="#8291A3" />
+        <SolidColorBrush x:Key="ConflictCardBg" Color="#FFF7ED" />
+        <SolidColorBrush x:Key="ConflictCardBorder" Color="#FFEDD5" />
+        <SolidColorBrush x:Key="ConflictCardAccent" Color="#F59E0B" />
+        <SolidColorBrush x:Key="ConflictCardText" Color="#9A3412" />
+        <SolidColorBrush x:Key="PanelBgBrush" Color="#F8FBFF" />
+        <SolidColorBrush x:Key="BadgeBgBrush" Color="#E0F2FE" />
+        <SolidColorBrush x:Key="DangerRedBrush" Color="#C53D36" />
+
+        <!-- 列表行：表格行样式 -->
+        <Style x:Key="WorkshopTableRowStyle" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Grid>
+                            <!-- 左侧选中高亮条 -->
+                            <Border x:Name="AccentBar"
+                                    Width="3"
+                                    HorizontalAlignment="Left"
+                                    Background="Transparent" />
+                            <!-- 行内容 -->
+                            <Border x:Name="RowRoot"
+                                    Margin="3,0,0,0"
+                                    BorderBrush="{StaticResource RowDivideBrush}"
+                                    BorderThickness="0,0,0,1"
+                                    Background="Transparent">
+                                <ContentPresenter />
+                            </Border>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="RowRoot" Property="Background" Value="{StaticResource RowHoverBrush}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="AccentBar" Property="Background" Value="{StaticResource AccentBlueBrush}" />
+                                <Setter TargetName="RowRoot" Property="Background" Value="{StaticResource RowSelectedBgBrush}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <!-- ===== 主布局 ===== -->
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock Text="模组"
-                   Style="{StaticResource SectionTitleTextStyle}" />
+        <!-- ========== 工具栏 ========== -->
+        <Border Padding="16,12"
+                Margin="0,0,0,12"
+                Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="{DynamicResource CardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="12">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-        <Grid Grid.Row="1" Margin="0,16,0,0">
+                <!-- 左侧：搜索输入框 + 主按钮 -->
+                <Grid Grid.Column="0" VerticalAlignment="Center">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <!-- 输入框（带搜索图标） -->
+                    <Grid Grid.Column="0" Margin="0,0,10,0">
+                        <Border Background="{StaticResource InputBgBrush}"
+                                BorderBrush="{DynamicResource CardBorderBrush}"
+                                BorderThickness="1"
+                                CornerRadius="8"
+                                Padding="0">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <!-- 搜索图标 -->
+                                <Border Grid.Column="0"
+                                        Width="36"
+                                        HorizontalAlignment="Center"
+                                        Background="Transparent">
+                                    <TextBlock HorizontalAlignment="Center"
+                                               VerticalAlignment="Center"
+                                               Text="&#xE721;"
+                                               FontFamily="Segoe MDL2 Assets"
+                                               FontSize="14"
+                                               Foreground="{StaticResource InputPlaceholderBrush}" />
+                                </Border>
+                                <!-- 输入框 -->
+                                <TextBox Grid.Column="1"
+                                         x:Name="ImportInputBox"
+                                         VerticalContentAlignment="Center"
+                                         MinHeight="34"
+                                         Padding="0,7,10,7"
+                                         FontSize="12.5"
+                                         Background="Transparent"
+                                         BorderThickness="0"
+                                         Text="{Binding WorkshopImportInput, UpdateSourceTrigger=PropertyChanged}" />
+                            </Grid>
+                        </Border>
+                        <!-- 占位符提示 -->
+                        <TextBlock x:Name="ImportPlaceholder"
+                                   VerticalAlignment="Center"
+                                   Margin="38,0,0,0"
+                                   FontSize="12.5"
+                                   Foreground="{StaticResource InputPlaceholderBrush}"
+                                   Text="输入 Steam Workshop URL 或 模组 ID 进行导入..."
+                                   IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Visible" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding WorkshopImportInput, Converter={StaticResource StringIsNullOrEmpty}}" Value="False">
+                                            <Setter Property="Visibility" Value="Collapsed" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </Grid>
+
+                    <!-- 添加并解析按钮 -->
+                    <Button Grid.Column="1"
+                            MinHeight="34"
+                            Padding="16,7"
+                            Command="{Binding ImportWorkshopInputCommand}"
+                            Style="{StaticResource PrimaryActionButtonStyle}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE710;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="13"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Text="添加并解析"
+                                       Margin="6,0,0,0"
+                                       FontSize="13"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+
+                <!-- 右侧操作按钮 -->
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            VerticalAlignment="Center"
+                            Margin="16,0,0,0">
+                    <Button Margin="0,0,8,0"
+                            Command="{Binding ReloadWorkshopManagerCommand}"
+                            Style="{StaticResource ToolbarButtonStyle}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE72C;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="13"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                            <TextBlock Text="同步全部"
+                                       Margin="6,0,0,0"
+                                       FontSize="12"
+                                       VerticalAlignment="Center"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding ResolveWorkshopDependenciesCommand}"
+                            Style="{StaticResource ToolbarButtonStyle}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE730;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="13"
+                                       VerticalAlignment="Center"
+                                       Foreground="{StaticResource AccentBlueBrush}" />
+                            <TextBlock Text="解决依赖冲突"
+                                       Margin="6,0,0,0"
+                                       FontSize="12"
+                                       VerticalAlignment="Center"
+                                       Foreground="{StaticResource AccentBlueBrush}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Margin="8,0,0,0"
+                            Command="{Binding SortWorkshopItemsCommand}"
+                            Style="{StaticResource ToolbarButtonStyle}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE8CB;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="13"
+                                       VerticalAlignment="Center"
+                                       Foreground="{StaticResource AccentBlueBrush}" />
+                            <TextBlock Text="自动排序"
+                                       Margin="6,0,0,0"
+                                       FontSize="12"
+                                       VerticalAlignment="Center"
+                                       Foreground="{StaticResource AccentBlueBrush}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- ========== 分栏工作区 ========== -->
+        <Grid Grid.Row="1">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.4*" />
-                <ColumnDefinition Width="1.1*" />
+                <ColumnDefinition Width="1.55*" />
+                <ColumnDefinition Width="18" />
+                <ColumnDefinition Width="380" />
             </Grid.ColumnDefinitions>
 
-            <ScrollViewer VerticalScrollBarVisibility="Auto">
-                <StackPanel>
-                    <Border Style="{StaticResource CardBorderStyle}">
-                        <StackPanel>
-                            <TextBlock Text="创意工坊导入" Style="{StaticResource CardTitleTextStyle}" />
-                            <TextBlock Margin="0,10,0,0"
-                                       Text="支持单个条目 URL / ID、合集 URL / ID。本机已下载内容也可直接扫描并加入。"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                            <TextBox Margin="0,12,0,0"
-                                     Padding="10,8"
-                                     AcceptsReturn="True"
-                                     Height="72"
-                                     Text="{Binding WorkshopImportInput, UpdateSourceTrigger=PropertyChanged}"
-                                     TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto" />
-                            <WrapPanel Margin="0,12,0,0">
-                                <Button MinWidth="116"
-                                        Margin="0,0,10,10"
-                                        Padding="14,8"
-                                        Command="{Binding ImportWorkshopInputCommand}"
-                                        Content="导入 Workshop" />
-                                <Button MinWidth="128"
-                                        Margin="0,0,10,10"
-                                        Padding="14,8"
-                                        Command="{Binding ScanInstalledWorkshopItemsCommand}"
-                                        Content="扫描本机已下载" />
-                                <Button MinWidth="132"
-                                        Margin="0,0,10,10"
-                                        Padding="14,8"
-                                        Command="{Binding ReloadWorkshopManagerCommand}"
-                                        Content="从当前配置重载" />
-                                <Button MinWidth="128"
-                                        Margin="0,0,10,10"
-                                        Padding="14,8"
-                                        Command="{Binding ResolveWorkshopDependenciesCommand}"
-                                        Content="补齐依赖项" />
-                                <Button MinWidth="116"
-                                        Margin="0,0,10,10"
-                                        Padding="14,8"
-                                        Command="{Binding RegenerateWorkshopPreviewCommand}"
-                                        Content="重生成预览" />
-                                <Button MinWidth="128"
-                                        Margin="0,0,10,10"
-                                        Padding="14,8"
-                                        Command="{Binding EnableMarkedWorkshopItemsCommand}"
-                                        Content="批量启用勾选" />
-                                <Button MinWidth="128"
-                                        Margin="0,0,10,10"
-                                        Padding="14,8"
-                                        Command="{Binding DisableMarkedWorkshopItemsCommand}"
-                                        Content="批量禁用勾选" />
-                                <Button MinWidth="128"
-                                        Margin="0,0,10,10"
-                                        Padding="14,8"
-                                        Command="{Binding RemoveMarkedWorkshopItemsCommand}"
-                                        Content="批量移除勾选" />
-                                <Button MinWidth="128"
-                                        Margin="0,0,10,10"
-                                        Padding="14,8"
-                                        Command="{Binding ClearMarkedWorkshopItemsCommand}"
-                                        Content="清除勾选状态" />
-                            </WrapPanel>
-                            <TextBlock Text="{Binding WorkshopStatusMessage}"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Margin="0,8,0,0"
-                                       Text="{Binding WorkshopScanDiagnosticsText}"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
+            <!-- ===== 左侧：表格列表 ===== -->
+            <Border Style="{StaticResource CardBorderStyle}"
+                    Padding="0"
+                    ClipToBounds="True">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
 
-                    <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
+                    <!-- 搜索 + 筛选区 -->
+                    <Border Padding="18,16,18,0">
                         <Grid>
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="Auto" />
-                                <RowDefinition Height="*" />
-                            </Grid.RowDefinitions>
-
-                            <StackPanel>
-                                <TextBlock Text="待应用条目" Style="{StaticResource CardTitleTextStyle}" />
-                                <TextBlock Margin="0,8,0,0"
-                                           Text="{Binding WorkshopSummary}"
-                                           Style="{StaticResource HintTextStyle}" />
-                            </StackPanel>
-
-                            <Grid Grid.Row="1" Margin="0,16,0,0">
-                                <Grid.RowDefinitions>
-                                    <RowDefinition Height="Auto" />
-                                    <RowDefinition Height="*" />
-                                </Grid.RowDefinitions>
-
-                                <Grid>
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBox Padding="10,8"
-                                             Text="{Binding WorkshopSearchText, UpdateSourceTrigger=PropertyChanged}" />
-                                    <WrapPanel Grid.Column="1" Margin="12,0,0,0">
-                                        <CheckBox Margin="0,0,10,0"
-                                                  VerticalAlignment="Center"
-                                                  Content="仅看已启用"
-                                                  IsChecked="{Binding ShowOnlyEnabledWorkshopItems}" />
-                                        <CheckBox Margin="0,0,10,0"
-                                                  VerticalAlignment="Center"
-                                                  Content="仅看已下载"
-                                                  IsChecked="{Binding ShowOnlyInstalledWorkshopItems}" />
-                                        <CheckBox Margin="0,0,10,0"
-                                                  VerticalAlignment="Center"
-                                                  Content="仅看地图 Mod"
-                                                  IsChecked="{Binding ShowOnlyMapWorkshopItems}" />
-                                        <CheckBox VerticalAlignment="Center"
-                                                  Content="仅看警告项"
-                                                  IsChecked="{Binding ShowOnlyWarningWorkshopItems}" />
-                                    </WrapPanel>
-                                </Grid>
-
-                                <DataGrid Grid.Row="1"
-                                      Margin="0,16,0,0"
-                                      AutoGenerateColumns="False"
-                                      CanUserAddRows="False"
-                                      HeadersVisibility="Column"
-                                      IsReadOnly="True"
-                                      SelectionUnit="FullRow"
-                                      ItemsSource="{Binding WorkshopCollectionView}"
-                                      SelectedItem="{Binding SelectedWorkshopItem, Mode=TwoWay}">
-                                    <DataGrid.RowStyle>
-                                        <Style TargetType="DataGridRow">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <!-- 搜索框（与导入框风格一致） -->
+                            <Grid Grid.Column="0" Margin="0,0,12,0">
+                                <Border Background="{StaticResource InputBgBrush}"
+                                        BorderBrush="{DynamicResource CardBorderBrush}"
+                                        BorderThickness="1"
+                                        CornerRadius="8"
+                                        Padding="0">
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="Auto" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <Border Grid.Column="0"
+                                                Width="36"
+                                                HorizontalAlignment="Center"
+                                                Background="Transparent">
+                                            <TextBlock HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center"
+                                                       Text="&#xE721;"
+                                                       FontFamily="Segoe MDL2 Assets"
+                                                       FontSize="14"
+                                                       Foreground="{StaticResource InputPlaceholderBrush}" />
+                                        </Border>
+                                        <TextBox Grid.Column="1"
+                                                 x:Name="SearchInputBox"
+                                                 Text="{Binding WorkshopSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                                 VerticalContentAlignment="Center"
+                                                 MinHeight="34"
+                                                 Padding="0,7,10,7"
+                                                 FontSize="12.5"
+                                                 Background="Transparent"
+                                                 BorderThickness="0" />
+                                    </Grid>
+                                </Border>
+                                <!-- 占位符提示 -->
+                                <TextBlock x:Name="SearchPlaceholder"
+                                           VerticalAlignment="Center"
+                                           Margin="38,0,0,0"
+                                           FontSize="12.5"
+                                           Foreground="{StaticResource InputPlaceholderBrush}"
+                                           Text="搜索模组名称或作者..."
+                                           IsHitTestVisible="False">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Visible" />
                                             <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsHighlighted}" Value="True">
-                                                    <Setter Property="Background" Value="#FFFFF2CC" />
-                                                    <Setter Property="FontWeight" Value="SemiBold" />
+                                                <DataTrigger Binding="{Binding WorkshopSearchText, Converter={StaticResource StringIsNullOrEmpty}}" Value="False">
+                                                    <Setter Property="Visibility" Value="Collapsed" />
                                                 </DataTrigger>
                                             </Style.Triggers>
                                         </Style>
-                                    </DataGrid.RowStyle>
-                                    <DataGrid.Columns>
-                                        <DataGridTemplateColumn Header="勾选" Width="64">
-                                            <DataGridTemplateColumn.CellTemplate>
-                                                <DataTemplate>
-                                                    <CheckBox HorizontalAlignment="Center"
-                                                              VerticalAlignment="Center"
-                                                              Focusable="False"
-                                                              IsChecked="{Binding IsMarked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                                </DataTemplate>
-                                            </DataGridTemplateColumn.CellTemplate>
-                                        </DataGridTemplateColumn>
-                                        <DataGridTemplateColumn Header="启用" Width="64">
-                                            <DataGridTemplateColumn.CellTemplate>
-                                                <DataTemplate>
-                                                    <CheckBox HorizontalAlignment="Center"
-                                                              VerticalAlignment="Center"
-                                                              Focusable="False"
-                                                              IsChecked="{Binding IsEnabled, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
-                                                </DataTemplate>
-                                            </DataGridTemplateColumn.CellTemplate>
-                                        </DataGridTemplateColumn>
-                                        <DataGridTextColumn Binding="{Binding Title, Mode=OneWay}" Header="名称" Width="1.0*" />
-                                        <DataGridTextColumn Binding="{Binding WorkshopId, Mode=OneWay}" Header="Workshop ID" Width="132" />
-                                        <DataGridTextColumn Binding="{Binding ModIdsText, Mode=OneWay}" Header="Mod ID" Width="1.0*" />
-                                        <DataGridTextColumn Binding="{Binding MapFoldersText, Mode=OneWay}" Header="地图目录" Width="0.9*" />
-                                        <DataGridTextColumn Binding="{Binding WarningSummary, Mode=OneWay}" Header="依赖/冲突提示" Width="1.1*" />
-                                    </DataGrid.Columns>
-                                </DataGrid>
+                                    </TextBlock.Style>
+                                </TextBlock>
                             </Grid>
+                            <ListBox Grid.Column="1"
+                                     HorizontalAlignment="Right"
+                                     VerticalAlignment="Center"
+                                     SelectedValue="{Binding SelectedWorkshopFilterMode, Mode=TwoWay}"
+                                     SelectedValuePath="Tag"
+                                     Style="{StaticResource SegmentedListBoxStyle}">
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <StackPanel Orientation="Horizontal" />
+                                    </ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                                <ListBoxItem Tag="{x:Static vm:WorkshopFilterMode.All}" Content="全部" Style="{StaticResource SegmentedListBoxItemStyle}" />
+                                <ListBoxItem Tag="{x:Static vm:WorkshopFilterMode.Enabled}" Content="仅启用" Style="{StaticResource SegmentedListBoxItemStyle}" />
+                                <ListBoxItem Tag="{x:Static vm:WorkshopFilterMode.Installed}" Content="仅已下载" Style="{StaticResource SegmentedListBoxItemStyle}" />
+                                <ListBoxItem Tag="{x:Static vm:WorkshopFilterMode.MapMods}" Content="仅地图" Style="{StaticResource SegmentedListBoxItemStyle}" />
+                                <ListBoxItem Tag="{x:Static vm:WorkshopFilterMode.Warning}" Content="仅警告" Style="{StaticResource SegmentedListBoxItemStyle}" />
+                                <ListBoxItem Tag="{x:Static vm:WorkshopFilterMode.Favorites}" Content="仅收藏" Style="{StaticResource SegmentedListBoxItemStyle}" />
+                            </ListBox>
                         </Grid>
                     </Border>
-                </StackPanel>
-            </ScrollViewer>
 
-            <ScrollViewer Grid.Column="1" Margin="16,0,0,0" VerticalScrollBarVisibility="Auto">
-                <StackPanel>
-                    <Border Style="{StaticResource CardBorderStyle}">
-                        <StackPanel>
-                            <TextBlock Text="当前选中条目" Style="{StaticResource CardTitleTextStyle}" />
-                            <TextBlock Margin="0,12,0,0"
-                                       FontSize="18"
-                                       FontWeight="SemiBold"
-                                       Text="{Binding SelectedWorkshopItemTitle}" />
-                            <TextBlock Margin="0,6,0,0"
-                                       Text="{Binding SelectedWorkshopItemDetail}"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Margin="0,8,0,0"
-                                       Text="{Binding SelectedWorkshopItemSourceSummary}"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                            <WrapPanel Margin="0,12,0,0">
-                                <Button MinWidth="132"
-                                        Margin="0,0,10,10"
-                                        Padding="14,8"
-                                        Command="{Binding OpenWorkshopPageCommand}"
-                                        Content="打开 Workshop 页面" />
-                                <Button MinWidth="132"
-                                        Margin="0,0,10,10"
-                                        Padding="14,8"
-                                        Command="{Binding OpenLocalWorkshopDirectoryCommand}"
-                                        Content="打开本地 Mod 目录" />
-                                <Button MinWidth="132"
-                                        Margin="0,0,10,10"
-                                        Padding="14,8"
-                                        Command="{Binding ResolveSelectedWorkshopDependenciesCommand}"
-                                        Content="补齐此条目依赖" />
-                            </WrapPanel>
-                            <TextBlock Margin="0,12,0,0" Text="解析出的 Mod ID" />
-                            <TextBox Margin="0,6,0,0"
-                                     AcceptsReturn="True"
-                                     Height="72"
-                                     IsReadOnly="True"
-                                     Text="{Binding SelectedWorkshopItemModIdsText, Mode=OneWay}"
-                                     TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto" />
-                            <TextBlock Margin="0,12,0,0" Text="解析出的依赖 Mod ID" />
-                            <TextBox Margin="0,6,0,0"
-                                     AcceptsReturn="True"
-                                     Height="72"
-                                     IsReadOnly="True"
-                                     Text="{Binding SelectedWorkshopItemRequiredModIdsText, Mode=OneWay}"
-                                     TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto" />
-                            <TextBlock Margin="0,12,0,0" Text="未补齐依赖 Mod ID" />
-                            <TextBox Margin="0,6,0,0"
-                                     AcceptsReturn="True"
-                                     Height="72"
-                                     IsReadOnly="True"
-                                     Text="{Binding SelectedWorkshopItemMissingDependenciesText, Mode=OneWay}"
-                                     TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto" />
-                            <TextBlock Margin="0,12,0,0" Text="解析出的地图目录" />
-                            <TextBox Margin="0,6,0,0"
-                                     AcceptsReturn="True"
-                                     Height="72"
-                                     IsReadOnly="True"
-                                     Text="{Binding SelectedWorkshopItemMapFoldersText, Mode=OneWay}"
-                                     TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto" />
-                            <TextBlock Margin="0,12,0,0" Text="依赖与冲突提示" />
-                            <TextBox Margin="0,6,0,0"
-                                     AcceptsReturn="True"
-                                     Height="84"
-                                     IsReadOnly="True"
-                                     Text="{Binding SelectedWorkshopItemWarningSummary, Mode=OneWay}"
-                                     TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto" />
-                            <TextBlock Margin="0,12,0,0"
-                                       Text="{Binding SelectedWorkshopItemNote}"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Margin="0,8,0,0"
-                                       Text="{Binding SelectedWorkshopItemLocalDirectoryPath}"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
+                    <!-- 表格区：表头 + 数据行 -->
+                    <Grid Grid.Row="1" Grid.RowSpan="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
 
-                    <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
-                        <StackPanel>
-                            <TextBlock Text="当前服务器配置" Style="{StaticResource CardTitleTextStyle}" />
-                            <TextBlock Margin="0,10,0,0"
-                                       Text="WorkshopItems 写入 Steam Workshop 数字 ID。"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Margin="0,12,0,0" Text="WorkshopItems" />
-                            <TextBox Margin="0,6,0,0"
-                                     AcceptsReturn="True"
-                                     Height="60"
-                                     IsReadOnly="True"
-                                     BorderBrush="{Binding WorkshopItemsFieldBorderBrush}"
-                                     BorderThickness="{Binding WorkshopItemsFieldBorderThickness}"
-                                     Text="{Binding CurrentWorkshopItemsText, Mode=OneWay}"
-                                     TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto" />
-                            <TextBlock Margin="0,10,0,0"
-                                       Text="Mods 写入 mod.info 的 id，不是 Steam 标题。"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Margin="0,12,0,0" Text="Mods" />
-                            <TextBox Margin="0,6,0,0"
-                                     AcceptsReturn="True"
-                                     Height="60"
-                                     IsReadOnly="True"
-                                     BorderBrush="{Binding ModsFieldBorderBrush}"
-                                     BorderThickness="{Binding ModsFieldBorderThickness}"
-                                     Text="{Binding CurrentModsText, Mode=OneWay}"
-                                     TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto" />
-                            <TextBlock Margin="0,10,0,0"
-                                       Text="Map 写入 media/maps 下的目录名，且 Muldraugh, KY 必须在最后。"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Margin="0,12,0,0" Text="Map" />
-                            <TextBox Margin="0,6,0,0"
-                                     AcceptsReturn="True"
-                                     Height="60"
-                                     IsReadOnly="True"
-                                     BorderBrush="{Binding MapFieldBorderBrush}"
-                                     BorderThickness="{Binding MapFieldBorderThickness}"
-                                     Text="{Binding CurrentMapText, Mode=OneWay}"
-                                     TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto" />
-                            <TextBlock Margin="0,10,0,0"
-                                       Text="{Binding WorkshopConfigurationWarningText}"
-                                       Foreground="#FFC0392B"
-                                       TextWrapping="Wrap" />
-                        </StackPanel>
-                    </Border>
+                        <!-- 表头 -->
+                        <Border Grid.Row="0"
+                                Background="{StaticResource HeaderBgBrush}"
+                                BorderBrush="{StaticResource RowDivideBrush}"
+                                BorderThickness="0,0,0,1"
+                                Padding="18,0,18,0">
+                            <Grid Height="42">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="36" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="110" />
+                                    <ColumnDefinition Width="160" />
+                                    <ColumnDefinition Width="36" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="1" Text="模组名称 / 作者" Style="{StaticResource ModTableHeaderTextStyle}" />
+                                <TextBlock Grid.Column="2" Text="Workshop ID" Style="{StaticResource ModTableHeaderTextStyle}" />
+                                <TextBlock Grid.Column="3" Text="状态" Style="{StaticResource ModTableHeaderTextStyle}" />
+                            </Grid>
+                        </Border>
 
-                    <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
-                        <StackPanel>
-                            <TextBlock Text="生成预览" Style="{StaticResource CardTitleTextStyle}" />
-                            <TextBlock Margin="0,10,0,0"
-                                       Text="{Binding WorkshopPreviewHint}"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Margin="0,8,0,0"
-                                       Text="生成预览时：WorkshopItems 写入数字 ID，Mods 写入 mod.info id，Map 写入地图目录名。"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Margin="0,12,0,0" Text="WorkshopItems" />
-                            <TextBox Margin="0,6,0,0"
-                                     AcceptsReturn="True"
-                                     Height="72"
-                                     Text="{Binding WorkshopPreviewWorkshopItemsText, UpdateSourceTrigger=PropertyChanged}"
-                                     TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto" />
-                            <TextBlock Margin="0,12,0,0" Text="Mods" />
-                            <TextBox Margin="0,6,0,0"
-                                     AcceptsReturn="True"
-                                     Height="84"
-                                     Text="{Binding WorkshopPreviewModsText, UpdateSourceTrigger=PropertyChanged}"
-                                     TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto" />
-                            <TextBlock Margin="0,12,0,0" Text="Map" />
-                            <TextBlock Margin="0,6,0,0"
-                                       Text="{Binding WorkshopMapEditorHint}"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                            <ListBox Margin="0,8,0,0"
-                                     Height="220"
-                                     ItemsSource="{Binding WorkshopMapItems}"
-                                     SelectedItem="{Binding SelectedWorkshopMapItem, Mode=TwoWay}"
-                                     BorderThickness="1"
-                                     HorizontalContentAlignment="Stretch">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border Margin="0,0,0,6"
-                                                Padding="10,8"
-                                                Background="#FFF8FAFD"
-                                                BorderBrush="#FFE4E7EC"
-                                                BorderThickness="1"
-                                                CornerRadius="8">
-                                            <Grid>
-                                                <Grid.ColumnDefinitions>
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="*" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                    <ColumnDefinition Width="Auto" />
-                                                </Grid.ColumnDefinitions>
-                                                <CheckBox VerticalAlignment="Center"
-                                                          IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}">
-                                                    <CheckBox.Style>
-                                                        <Style TargetType="CheckBox">
+                        <!-- 数据列表 -->
+                        <ListBox Grid.Row="1"
+                                 BorderThickness="0"
+                                 Background="Transparent"
+                                 ItemContainerStyle="{StaticResource WorkshopTableRowStyle}"
+                                 ItemsSource="{Binding WorkshopCollectionView}"
+                                 SelectedItem="{Binding SelectedWorkshopItem, Mode=TwoWay}"
+                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto">
+                            <ListBox.ItemTemplate>
+                                <DataTemplate>
+                                    <Grid Margin="18,0,18,0" Height="52">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="36" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="110" />
+                                            <ColumnDefinition Width="160" />
+                                            <ColumnDefinition Width="36" />
+                                        </Grid.ColumnDefinitions>
+
+                                        <!-- 勾选 -->
+                                        <CheckBox Grid.Column="0"
+                                                  HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"
+                                                  Focusable="False"
+                                                  IsChecked="{Binding IsMarked, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+
+                                        <!-- 收藏星标（在CheckBox下方叠加） -->
+                                        <Button Grid.Column="0"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Bottom"
+                                                Margin="0,0,0,2"
+                                                Padding="2"
+                                                Background="Transparent"
+                                                BorderThickness="0"
+                                                Focusable="False"
+                                                Cursor="Hand"
+                                                Command="{Binding DataContext.ToggleFavoriteWorkshopItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                ToolTip="切换收藏">
+                                            <TextBlock FontFamily="Segoe MDL2 Assets"
+                                                       FontSize="10">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Text" Value="&#xE734;" />
+                                                        <Setter Property="Foreground" Value="#D1D5DB" />
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsFavorite}" Value="True">
+                                                                <Setter Property="Text" Value="&#xE735;" />
+                                                                <Setter Property="Foreground" Value="#F59E0B" />
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Button>
+
+                                        <!-- 模组名称 / 作者 -->
+                                        <Grid Grid.Column="1" VerticalAlignment="Center">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Width="36" Height="36"
+                                                    CornerRadius="8"
+                                                    Background="{DynamicResource ShellActiveBrush}"
+                                                    BorderBrush="{DynamicResource AccentBrush}"
+                                                    BorderThickness="1"
+                                                    ClipToBounds="True"
+                                                    ToolTipService.ShowDuration="30000"
+                                                    ToolTipService.InitialShowDelay="300">
+                                                <Border.ToolTip>
+                                                    <ToolTip Padding="0" HasDropShadow="True">
+                                                        <Border CornerRadius="8"
+                                                                Background="White"
+                                                                BorderBrush="#E5E7EB"
+                                                                BorderThickness="1"
+                                                                Padding="4">
+                                                            <StackPanel>
+                                                                <TextBlock Text="{Binding Title}"
+                                                                           FontSize="11"
+                                                                           Foreground="#374151"
+                                                                           Margin="0,0,0,4"
+                                                                           TextTrimming="CharacterEllipsis"
+                                                                           MaxWidth="248">
+                                                                    <TextBlock.Style>
+                                                                        <Style TargetType="TextBlock">
+                                                                            <Setter Property="Visibility" Value="Visible" />
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding HasPreviewImage}" Value="True">
+                                                                                    <Setter Property="Visibility" Value="Collapsed" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </TextBlock.Style>
+                                                                </TextBlock>
+                                                                <Image Width="256"
+                                                                       Height="256"
+                                                                       Stretch="UniformToFill"
+                                                                       RenderOptions.BitmapScalingMode="HighQuality"
+                                                                       Source="{Binding PreviewImageSource}">
+                                                                    <Image.Style>
+                                                                        <Style TargetType="Image">
+                                                                            <Setter Property="Visibility" Value="Collapsed" />
+                                                                            <Style.Triggers>
+                                                                                <DataTrigger Binding="{Binding HasPreviewImage}" Value="True">
+                                                                                    <Setter Property="Visibility" Value="Visible" />
+                                                                                </DataTrigger>
+                                                                            </Style.Triggers>
+                                                                        </Style>
+                                                                    </Image.Style>
+                                                                </Image>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </ToolTip>
+                                                </Border.ToolTip>
+                                                <Grid>
+                                                    <!-- 首字母（无图时显示） -->
+                                                    <TextBlock HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center"
+                                                               Text="{Binding Title, Converter={StaticResource FirstCharConverter}}"
+                                                               FontSize="14"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource AccentBrush}">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock">
+                                                                <Setter Property="Visibility" Value="Visible" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding HasPreviewImage}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <!-- 模组预览图 -->
+                                                    <Image HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"
+                                                           Stretch="UniformToFill"
+                                                           RenderOptions.BitmapScalingMode="LowQuality"
+                                                           Source="{Binding PreviewImageSource}">
+                                                        <Image.Style>
+                                                            <Style TargetType="Image">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding HasPreviewImage}" Value="True">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </Image.Style>
+                                                        <Image.Clip>
+                                                            <RectangleGeometry Rect="0,0,36,36" RadiusX="7" RadiusY="7" />
+                                                        </Image.Clip>
+                                                    </Image>
+                                                </Grid>
+                                            </Border>
+                                            <StackPanel Grid.Column="1" Margin="10,0,0,0" VerticalAlignment="Center">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="{Binding Title}"
+                                                               FontSize="13.5"
+                                                               FontWeight="SemiBold"
+                                                               Foreground="{DynamicResource TextPrimaryBrush}"
+                                                               TextTrimming="CharacterEllipsis"
+                                                               MaxWidth="220" />
+                                                    <!-- 内联冲突标签 -->
+                                                    <Border Margin="6,0,0,0"
+                                                            VerticalAlignment="Center"
+                                                            Padding="4,1.5"
+                                                            CornerRadius="4"
+                                                            Background="#FEE2E2"
+                                                            Visibility="{Binding HasConflict, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                        <TextBlock Text="冲突"
+                                                                   FontSize="9.5"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{StaticResource DangerRedBrush}" />
+                                                    </Border>
+                                                    <!-- 分类标签 -->
+                                                    <Border Margin="6,0,0,0"
+                                                            VerticalAlignment="Center"
+                                                            Padding="4,1.5"
+                                                            CornerRadius="4"
+                                                            Background="#E0F2FE">
+                                                        <TextBlock Text="{Binding CategoryDisplayName}"
+                                                                   FontSize="9"
+                                                                   FontWeight="Medium"
+                                                                   Foreground="#0369A1" />
+                                                    </Border>
+                                                </StackPanel>
+                                                <TextBlock Text="{Binding AuthorDisplayText}"
+                                                           FontSize="11.5"
+                                                           Foreground="{DynamicResource TextMutedBrush}" />
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <!-- Workshop ID -->
+                                        <TextBlock Grid.Column="2"
+                                                   VerticalAlignment="Center"
+                                                   FontFamily="Consolas, Cascadia Mono"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                   Text="{Binding WorkshopId}" />
+
+                                        <!-- 状态（带图标文字，非芯片） -->
+                                        <Grid Grid.Column="3" VerticalAlignment="Center">
+                                            <Grid.Style>
+                                                <Style TargetType="Grid">
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding StatusText}" Value="冲突">
+                                                            <Setter Property="Visibility" Value="Visible" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Grid.Style>
+                                            <StackPanel Orientation="Horizontal">
+                                                <TextBlock VerticalAlignment="Center"
+                                                           FontFamily="Segoe MDL2 Assets"
+                                                           FontSize="13">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Text" Value="&#xE783;" />
+                                                            <Setter Property="Foreground" Value="{StaticResource RowPendingIconBrush}" />
                                                             <Style.Triggers>
-                                                                <DataTrigger Binding="{Binding IsLocked}" Value="True">
-                                                                    <Setter Property="IsEnabled" Value="False" />
+                                                                <DataTrigger Binding="{Binding StatusText}" Value="冲突">
+                                                                    <Setter Property="Text" Value="&#xE7BA;" />
+                                                                    <Setter Property="Foreground" Value="{StaticResource RowConflictIconBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding StatusText}" Value="已安装">
+                                                                    <Setter Property="Text" Value="&#xE73E;" />
+                                                                    <Setter Property="Foreground" Value="{StaticResource RowInstalledIconBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding StatusText}" Value="已启用">
+                                                                    <Setter Property="Text" Value="&#xE73E;" />
+                                                                    <Setter Property="Foreground" Value="{StaticResource RowEnabledIconBrush}" />
                                                                 </DataTrigger>
                                                             </Style.Triggers>
                                                         </Style>
-                                                    </CheckBox.Style>
-                                                </CheckBox>
-                                                <StackPanel Grid.Column="1" Margin="10,0,0,0">
-                                                    <TextBlock FontWeight="SemiBold"
-                                                               Text="{Binding DisplayTitle}" />
-                                                    <TextBlock Margin="0,4,0,0"
-                                                               Text="{Binding SourceSummary}"
-                                                               Style="{StaticResource HintTextStyle}"
-                                                               TextWrapping="Wrap" />
-                                                </StackPanel>
-                                                <Button Grid.Column="2"
-                                                        Margin="10,0,0,0"
-                                                        Padding="10,6"
-                                                        Command="{Binding DataContext.MoveWorkshopMapUpCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                        CommandParameter="{Binding}"
-                                                        Content="上移" />
-                                                <Button Grid.Column="3"
-                                                        Margin="8,0,0,0"
-                                                        Padding="10,6"
-                                                        Command="{Binding DataContext.MoveWorkshopMapDownCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                                        CommandParameter="{Binding}"
-                                                        Content="下移" />
-                                            </Grid>
-                                        </Border>
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-                            <TextBox Margin="0,6,0,0"
+                                                    </TextBlock.Style>
+                                                </TextBlock>
+                                                <TextBlock Margin="5,0,0,0"
+                                                           VerticalAlignment="Center"
+                                                           FontSize="12"
+                                                           FontWeight="Medium">
+                                                    <TextBlock.Style>
+                                                        <Style TargetType="TextBlock">
+                                                            <Setter Property="Foreground" Value="{DynamicResource TextSecondaryBrush}" />
+                                                            <Style.Triggers>
+                                                                <DataTrigger Binding="{Binding StatusText}" Value="冲突">
+                                                                    <Setter Property="Foreground" Value="{StaticResource RowConflictIconBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding StatusText}" Value="已安装">
+                                                                    <Setter Property="Foreground" Value="{StaticResource RowInstalledIconBrush}" />
+                                                                </DataTrigger>
+                                                                <DataTrigger Binding="{Binding StatusText}" Value="已启用">
+                                                                    <Setter Property="Foreground" Value="{StaticResource RowEnabledIconBrush}" />
+                                                                </DataTrigger>
+                                                            </Style.Triggers>
+                                                        </Style>
+                                                    </TextBlock.Style>
+                                                    <Run Text="{Binding StatusDetailText, Mode=OneWay}" />
+                                                </TextBlock>
+                                            </StackPanel>
+                                        </Grid>
+
+                                        <!-- 删除按钮 -->
+                                        <Button Grid.Column="4"
+                                                HorizontalAlignment="Center"
+                                                VerticalAlignment="Center"
+                                                Command="{Binding DataContext.RemoveSingleWorkshopItemCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                CommandParameter="{Binding}"
+                                                Style="{StaticResource WorkshopDeleteIconButtonStyle}"
+                                                ToolTip="移除此条目">
+                                            <TextBlock Text="&#xE74D;"
+                                                       FontFamily="Segoe MDL2 Assets"
+                                                       FontSize="12"
+                                                       Foreground="{DynamicResource TextMutedBrush}" />
+                                        </Button>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                    </Grid>
+                </Grid>
+            </Border>
+
+            <!-- ===== 右侧诊断面板 ===== -->
+            <ScrollViewer Grid.Column="2"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <!-- 模组详情 -->
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <Grid>
+                                <TextBlock Text="模组详情"
+                                           Style="{StaticResource CardTitleTextStyle}" />
+                                <Border HorizontalAlignment="Right"
+                                        VerticalAlignment="Center"
+                                        Padding="8,3"
+                                        Background="{StaticResource BadgeBgBrush}"
+                                        CornerRadius="6"
+                                        Visibility="{Binding SelectedWorkshopItem, Converter={StaticResource NullToVisibilityConverter}}">
+                                    <TextBlock FontFamily="Consolas, Cascadia Mono"
+                                               FontSize="10.5"
+                                               FontWeight="SemiBold"
+                                               Foreground="{StaticResource AccentBlueBrush}">
+                                        <Run Text="ID: " />
+                                        <Run Text="{Binding SelectedWorkshopItem.WorkshopId, Mode=OneWay, FallbackValue='--'}" />
+                                    </TextBlock>
+                                </Border>
+                            </Grid>
+
+                            <TextBlock Margin="0,14,0,0"
+                                       Text="{Binding SelectedWorkshopItemTitle}"
+                                       FontSize="15"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}"
+                                       TextWrapping="Wrap" />
+
+                            <!-- Mod ID 列表 -->
+                            <TextBlock Margin="0,14,0,0"
+                                       Text="Mod ID 列表"
+                                       Style="{StaticResource FieldLabelTextStyle}" />
+                            <Border Margin="0,5,0,0"
+                                    Background="{DynamicResource SecondaryCardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="10,8">
+                                <TextBlock Text="{Binding SelectedWorkshopItemModIdsText, Mode=OneWay}"
+                                           FontFamily="Consolas, Cascadia Mono"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource TextBodyBrush}"
+                                           TextWrapping="Wrap" />
+                            </Border>
+
+                            <!-- 地图目录 -->
+                            <TextBlock Margin="0,12,0,0"
+                                       Text="地图目录 (Map Folders)"
+                                       Style="{StaticResource FieldLabelTextStyle}" />
+                            <Border Margin="0,5,0,0"
+                                    Background="{DynamicResource SecondaryCardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="10,8">
+                                <TextBlock Text="{Binding SelectedWorkshopItemMapFoldersText, Mode=OneWay}"
+                                           FontFamily="Consolas, Cascadia Mono"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource TextBodyBrush}"
+                                           TextWrapping="Wrap" />
+                            </Border>
+
+                            <!-- 分类 -->
+                            <TextBlock Margin="0,12,0,0"
+                                       Text="分类 (Category)"
+                                       Style="{StaticResource FieldLabelTextStyle}" />
+                            <Border Margin="0,5,0,0"
+                                    Background="{DynamicResource SecondaryCardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="10,8">
+                                <TextBlock Text="{Binding SelectedWorkshopItem.CategoryDisplayName, Mode=OneWay}"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource TextBodyBrush}" />
+                            </Border>
+
+                            <!-- 加载顺序约束 -->
+                            <TextBlock Margin="0,12,0,0"
+                                       Text="加载顺序 (Load After)"
+                                       Style="{StaticResource FieldLabelTextStyle}" />
+                            <Border Margin="0,5,0,0"
+                                    Background="{DynamicResource SecondaryCardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="10,8">
+                                <TextBlock Text="{Binding SelectedWorkshopItem.LoadAfterText, Mode=OneWay}"
+                                           FontFamily="Consolas, Cascadia Mono"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource TextBodyBrush}"
+                                           TextWrapping="Wrap" />
+                            </Border>
+
+                            <!-- 不兼容列表 -->
+                            <TextBlock Margin="0,12,0,0"
+                                       Text="不兼容 (Incompatible)"
+                                       Style="{StaticResource FieldLabelTextStyle}" />
+                            <Border Margin="0,5,0,0"
+                                    Background="{DynamicResource SecondaryCardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="8"
+                                    Padding="10,8">
+                                <TextBlock Text="{Binding SelectedWorkshopItem.IncompatibleModIdsText, Mode=OneWay}"
+                                           FontFamily="Consolas, Cascadia Mono"
+                                           FontSize="11.5"
+                                           Foreground="{DynamicResource TextBodyBrush}"
+                                           TextWrapping="Wrap" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 依赖冲突警告 -->
+                    <Border Margin="0,12,0,0"
+                            CornerRadius="12"
+                            BorderThickness="1,1,1,4"
+                            BorderBrush="{StaticResource ConflictCardAccent}"
+                            Background="{StaticResource ConflictCardBg}"
+                            Padding="14"
+                            Visibility="{Binding SelectedWorkshopItem.HasWarnings, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <StackPanel>
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Text="&#xE7BA;"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="14"
+                                           Foreground="{StaticResource ConflictCardAccent}"
+                                           VerticalAlignment="Center" />
+                                <TextBlock Margin="6,0,0,0"
+                                           Text="依赖冲突警告"
+                                           FontSize="13"
+                                           FontWeight="SemiBold"
+                                           Foreground="{StaticResource ConflictCardText}"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                            <TextBlock Margin="0,8,0,0"
+                                       Text="{Binding SelectedWorkshopItemWarningSummary, Mode=OneWay}"
+                                       Foreground="{StaticResource ConflictCardText}"
+                                       TextWrapping="Wrap"
+                                       FontSize="12"
+                                       LineHeight="18" />
+                            <Button Margin="0,10,0,0"
+                                    HorizontalAlignment="Left"
+                                    Command="{Binding ResolveSelectedWorkshopDependenciesCommand}"
+                                    Style="{StaticResource ToolbarButtonStyle}">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="尝试自动修复排序"
+                                               FontSize="12"
+                                               FontWeight="SemiBold"
+                                               Foreground="#C2410C"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock Text="&#xE76C;"
+                                               FontFamily="Segoe MDL2 Assets"
+                                               FontSize="10"
+                                               Foreground="#C2410C"
+                                               VerticalAlignment="Center"
+                                               Margin="4,0,0,0" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 快捷操作 -->
+                    <Border Margin="0,12,0,0" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="快捷操作"
+                                       Style="{StaticResource CardTitleTextStyle}" />
+                            <Button Margin="0,10,0,0"
+                                    Command="{Binding OpenWorkshopPageCommand}"
+                                    Style="{StaticResource ToolbarButtonStyle}"
+                                    HorizontalContentAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE774;"
+                                               FontFamily="Segoe MDL2 Assets"
+                                               FontSize="13"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Text="访问创意工坊页面"
+                                               Margin="6,0,0,0"
+                                               FontSize="12.5"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextBodyBrush}" />
+                                </StackPanel>
+                            </Button>
+                            <Button Margin="0,6,0,0"
+                                    Command="{Binding OpenLocalWorkshopDirectoryCommand}"
+                                    Style="{StaticResource ToolbarButtonStyle}"
+                                    HorizontalContentAlignment="Center">
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="&#xE838;"
+                                               FontFamily="Segoe MDL2 Assets"
+                                               FontSize="13"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <TextBlock Text="打开本地缓存目录"
+                                               Margin="6,0,0,0"
+                                               FontSize="12.5"
+                                               VerticalAlignment="Center"
+                                               Foreground="{DynamicResource TextBodyBrush}" />
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 生成预览 -->
+                    <Border Margin="0,12,0,0" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="生成预览"
+                                       Style="{StaticResource CardTitleTextStyle}" />
+                            <TextBlock Margin="0,8,0,0"
+                                       Text="{Binding WorkshopPreviewHint}"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Margin="0,12,0,0" Text="WorkshopItems" Style="{StaticResource FieldLabelTextStyle}" />
+                            <TextBox Margin="0,4,0,0"
                                      AcceptsReturn="True"
-                                     Height="84"
+                                     Height="60"
+                                     Text="{Binding WorkshopPreviewWorkshopItemsText, UpdateSourceTrigger=PropertyChanged}"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" />
+                            <TextBlock Margin="0,10,0,0" Text="Mods" Style="{StaticResource FieldLabelTextStyle}" />
+                            <TextBox Margin="0,4,0,0"
+                                     AcceptsReturn="True"
+                                     Height="72"
+                                     Text="{Binding WorkshopPreviewModsText, UpdateSourceTrigger=PropertyChanged}"
+                                     TextWrapping="Wrap"
+                                     VerticalScrollBarVisibility="Auto" />
+                            <TextBlock Margin="0,10,0,0" Text="Map" Style="{StaticResource FieldLabelTextStyle}" />
+                            <TextBox Margin="0,4,0,0"
+                                     AcceptsReturn="True"
+                                     Height="72"
                                      IsReadOnly="True"
                                      Text="{Binding WorkshopPreviewMapText, Mode=OneWay}"
                                      TextWrapping="Wrap"
                                      VerticalScrollBarVisibility="Auto" />
-                            <WrapPanel Margin="0,12,0,0">
-                                <Button MinWidth="128"
-                                        Margin="0,0,10,10"
-                                        Padding="14,8"
-                                        Command="{Binding ApplyWorkshopPreviewCommand}"
-                                        Content="应用到当前 ini" />
-                                <Button MinWidth="140"
-                                        Margin="0,0,10,10"
-                                        Padding="14,8"
-                                        Command="{Binding ApplyAndSaveWorkshopPreviewCommand}"
-                                        Content="应用并保存 ini" />
-                            </WrapPanel>
-                        </StackPanel>
-                    </Border>
-
-                    <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
-                        <StackPanel>
-                            <TextBlock Text="ini 反向校验" Style="{StaticResource CardTitleTextStyle}" />
-                            <TextBlock Margin="0,10,0,0"
-                                       Text="{Binding WorkshopValidationSummary}"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                            <ListBox Margin="0,12,0,0"
-                                     Height="180"
-                                     ItemsSource="{Binding WorkshopValidationIssues}"
-                                     SelectedItem="{Binding SelectedWorkshopValidationIssue, Mode=TwoWay}"
-                                     BorderThickness="1"
-                                     HorizontalContentAlignment="Stretch">
-                                <ListBox.ItemTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding DisplayText}"
-                                                   TextWrapping="Wrap" />
-                                    </DataTemplate>
-                                </ListBox.ItemTemplate>
-                            </ListBox>
-
-                            <TextBlock Margin="0,12,0,0" Text="建议 WorkshopItems" />
-                            <TextBox Margin="0,6,0,0"
-                                     AcceptsReturn="True"
-                                     Height="72"
-                                     IsReadOnly="True"
-                                     Text="{Binding ValidationSuggestedWorkshopItemsText, Mode=OneWay}"
-                                     TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto" />
-                            <TextBlock Margin="0,12,0,0" Text="建议 Mods" />
-                            <TextBox Margin="0,6,0,0"
-                                     AcceptsReturn="True"
-                                     Height="84"
-                                     IsReadOnly="True"
-                                     Text="{Binding ValidationSuggestedModsText, Mode=OneWay}"
-                                     TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto" />
-                            <TextBlock Margin="0,12,0,0" Text="建议 Map" />
-                            <TextBox Margin="0,6,0,0"
-                                     AcceptsReturn="True"
-                                     Height="84"
-                                     IsReadOnly="True"
-                                     Text="{Binding ValidationSuggestedMapText, Mode=OneWay}"
-                                     TextWrapping="Wrap"
-                                     VerticalScrollBarVisibility="Auto" />
                             <Button Margin="0,12,0,0"
-                                    Padding="14,8"
-                                    Command="{Binding ApplyValidationSuggestionCommand}"
-                                    Content="应用建议到当前预览" />
+                                    HorizontalAlignment="Left"
+                                    Command="{Binding ApplyAndSaveWorkshopPreviewCommand}"
+                                    Content="应用并保存 ini"
+                                    Style="{StaticResource PrimaryActionButtonStyle}" />
                         </StackPanel>
                     </Border>
                 </StackPanel>

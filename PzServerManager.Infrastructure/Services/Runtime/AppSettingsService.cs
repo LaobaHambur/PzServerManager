@@ -46,8 +46,9 @@ public sealed class AppSettingsService : IAppSettingsService
             Save(settings);
             return settings;
         }
-        catch
+        catch (Exception ex)
         {
+            System.Diagnostics.Debug.WriteLine($"[AppSettings] 配置文件读取失败，使用默认配置：{ex.Message}");
             var defaultSettings = CreateDefaultSettings();
             Save(defaultSettings);
             return defaultSettings;
@@ -66,6 +67,7 @@ public sealed class AppSettingsService : IAppSettingsService
     {
         return new AppSettings
         {
+            ThemeMode = "Light",
             BackupBeforeStart = true,
             BackupBeforeRestore = true,
             BackupRetentionCount = 20,
@@ -91,6 +93,10 @@ public sealed class AppSettingsService : IAppSettingsService
 
     private static void Normalize(AppSettings settings)
     {
+        settings.ThemeMode = string.Equals(settings.ThemeMode, "Dark", StringComparison.OrdinalIgnoreCase)
+            ? "Dark"
+            : "Light";
+
         settings.ServerProfile ??= new ServerProfile();
 
         settings.ServerProfile.ServerName = string.IsNullOrWhiteSpace(settings.ServerProfile.ServerName)

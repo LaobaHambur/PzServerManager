@@ -12,5 +12,13 @@ public sealed class PlayerRecord
 
     public DateTime? LastSeenAt { get; init; }
 
+    public bool IsBanned { get; init; }
+
+    public bool IsFromWhitelist { get; init; }
+
+    public bool IsFromWorldSave { get; init; }
+
+    public bool IsRuntimeDiscovered { get; init; }
+
     public required string Note { get; init; }
 }

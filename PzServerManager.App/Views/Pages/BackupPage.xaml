@@ -3,233 +3,668 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:converters="clr-namespace:PzServerManager.App.Converters"
              mc:Ignorable="d">
-    <Grid Margin="0,12,0,0">
+    <UserControl.Resources>
+        <converters:StringIsNullOrEmptyConverter x:Key="StringIsNullOrEmpty" />
+    </UserControl.Resources>
+
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="16" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock Text="备份与回档"
-                   Style="{StaticResource SectionTitleTextStyle}" />
+        <!-- Header -->
+        <Border Style="{StaticResource CardBorderStyle}">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-        <Grid Grid.Row="1" Margin="0,16,0,0">
+                <StackPanel>
+                    <TextBlock Text="数据安全与回档中心"
+                               Style="{StaticResource CardTitleTextStyle}" />
+                    <TextBlock Margin="0,6,0,0"
+                               Text="管理快照归档、自动策略、回档约束和操作审计。"
+                               Style="{StaticResource HintTextStyle}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Margin="0,0,8,0"
+                            Command="{Binding CreateManualBackupCommand}"
+                            Style="{StaticResource PrimaryActionButtonStyle}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE710;"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       FontSize="13"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Margin="6,0,0,0"
+                                       Text="立即手动备份"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Command="{Binding RefreshBackupValidationCommand}"
+                            Style="{StaticResource ToolbarButtonStyle}">
+                        <TextBlock Text="&#xE72C;"
+                                   FontFamily="Segoe MDL2 Assets"
+                                   FontSize="14" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Main Content -->
+        <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="1.5*" />
-                <ColumnDefinition Width="1.1*" />
+                <ColumnDefinition Width="1.55*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="420" />
             </Grid.ColumnDefinitions>
 
-            <Border Style="{StaticResource CardBorderStyle}">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="*" />
-                    </Grid.RowDefinitions>
+            <!-- Left: Backup List + Restore -->
+            <Grid Grid.Column="0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="16" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
 
+                <!-- Backup List -->
+                <Border Grid.Row="0" Style="{StaticResource CardBorderStyle}">
                     <Grid>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="*" />
+                        </Grid.RowDefinitions>
 
-                        <StackPanel>
-                            <TextBlock Text="最近备份" Style="{StaticResource CardTitleTextStyle}" />
-                            <TextBlock Margin="0,8,0,0"
-                                       Text="{Binding BackupStatusMessage}"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Margin="0,4,0,0"
-                                       Text="{Binding BackupProgressMessage}"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Margin="0,4,0,0"
-                                       Text="{Binding SelectedBackupSummary}"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                        </StackPanel>
+                        <!-- List Header -->
+                        <Border Grid.Row="0"
+                                Padding="18,14"
+                                BorderBrush="{DynamicResource CardBorderBrush}"
+                                BorderThickness="0,0,0,1">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
 
-                        <WrapPanel Grid.Column="1">
-                            <Button Margin="0,0,10,0"
-                                    MinWidth="112"
-                                    Padding="16,8"
-                                    Command="{Binding CreateManualBackupCommand}"
-                                    Content="立即备份" />
-                            <Button Margin="0,0,10,0"
-                                    MinWidth="112"
-                                    Padding="16,8"
-                                    Command="{Binding RefreshBackupValidationCommand}"
-                                    Content="刷新校验" />
-                            <Button MinWidth="112"
-                                    Padding="16,8"
-                                    Command="{Binding DeleteMarkedBackupsCommand}"
-                                    Content="删除勾选" />
-                        </WrapPanel>
+                                <StackPanel>
+                                    <TextBlock Text="历史备份归档"
+                                               Style="{StaticResource CardTitleTextStyle}" />
+                                    <TextBlock Margin="0,4,0,0"
+                                               Text="{Binding BackupSummary}"
+                                               Style="{StaticResource HintTextStyle}" />
+                                </StackPanel>
+
+                                <!-- Search Box -->
+                                <Grid Grid.Column="1" VerticalAlignment="Center">
+                                    <Border Background="{DynamicResource SecondaryCardBackgroundBrush}"
+                                            BorderBrush="{DynamicResource CardBorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="8"
+                                            Padding="0">
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+                                            <Border Grid.Column="0"
+                                                    Width="32"
+                                                    HorizontalAlignment="Center"
+                                                    Background="Transparent">
+                                                <TextBlock HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"
+                                                           Text="&#xE721;"
+                                                           FontFamily="Segoe MDL2 Assets"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource TextMutedBrush}" />
+                                            </Border>
+                                            <TextBox Grid.Column="1"
+                                                     x:Name="BackupSearchBox"
+                                                     Text="{Binding BackupSearchText, UpdateSourceTrigger=PropertyChanged}"
+                                                     VerticalContentAlignment="Center"
+                                                     MinHeight="30"
+                                                     Padding="0,6,8,6"
+                                                     FontSize="12"
+                                                     Background="Transparent"
+                                                     BorderThickness="0" />
+                                        </Grid>
+                                    </Border>
+                                    <TextBlock x:Name="BackupSearchPlaceholder"
+                                               VerticalAlignment="Center"
+                                               Margin="32,0,0,0"
+                                               FontSize="12"
+                                               Foreground="{DynamicResource TextMutedBrush}"
+                                               Text="搜索备份备注..."
+                                               IsHitTestVisible="False">
+                                        <TextBlock.Style>
+                                            <Style TargetType="TextBlock">
+                                                <Setter Property="Visibility" Value="Visible" />
+                                                <Style.Triggers>
+                                                    <DataTrigger Binding="{Binding BackupSearchText, Converter={StaticResource StringIsNullOrEmpty}}" Value="False">
+                                                        <Setter Property="Visibility" Value="Collapsed" />
+                                                    </DataTrigger>
+                                                </Style.Triggers>
+                                            </Style>
+                                        </TextBlock.Style>
+                                    </TextBlock>
+                                </Grid>
+                            </Grid>
+                        </Border>
+
+                        <!-- Table -->
+                        <Grid Grid.Row="1">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <!-- Table Header -->
+                            <Grid Grid.Row="0" Height="40"
+                                  Background="{DynamicResource SecondaryCardBackgroundBrush}"
+                                  Margin="0,0,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="170" />
+                                    <ColumnDefinition Width="100" />
+                                    <ColumnDefinition Width="100" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="90" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="创建时间"
+                                           Style="{StaticResource ModTableHeaderTextStyle}"
+                                           Margin="18,0,0,0" />
+                                <TextBlock Grid.Column="1" Text="大小"
+                                           Style="{StaticResource ModTableHeaderTextStyle}" />
+                                <TextBlock Grid.Column="2" Text="类型"
+                                           Style="{StaticResource ModTableHeaderTextStyle}" />
+                                <TextBlock Grid.Column="3" Text="完整性"
+                                           Style="{StaticResource ModTableHeaderTextStyle}" />
+                                <TextBlock Grid.Column="4" Text="操作"
+                                           Style="{StaticResource ModTableHeaderTextStyle}"
+                                           HorizontalAlignment="Right"
+                                           Margin="0,0,18,0" />
+                            </Grid>
+
+                            <!-- Table Body -->
+                            <ListBox Grid.Row="1"
+                                     BorderThickness="0"
+                                     Background="Transparent"
+                                     ItemsSource="{Binding BackupCollectionView}"
+                                     SelectedItem="{Binding SelectedBackup, Mode=TwoWay}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        <Setter Property="Padding" Value="0" />
+                                        <Setter Property="Margin" Value="0" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Grid>
+                                                        <Border x:Name="AccentBar"
+                                                                Width="3"
+                                                                HorizontalAlignment="Left"
+                                                                Background="Transparent" />
+                                                        <Border x:Name="RowRoot"
+                                                                Margin="3,0,0,0"
+                                                                BorderBrush="{DynamicResource CardBorderBrush}"
+                                                                BorderThickness="0,0,0,1"
+                                                                Background="Transparent">
+                                                            <ContentPresenter />
+                                                        </Border>
+                                                    </Grid>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="AccentBar" Property="Background" Value="{DynamicResource AccentBrush}" />
+                                                            <Setter TargetName="RowRoot" Property="Background" Value="#F0F7FF" />
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid Height="52" Margin="0,0,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="170" />
+                                                <ColumnDefinition Width="100" />
+                                                <ColumnDefinition Width="100" />
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="90" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- Created At -->
+                                            <StackPanel Grid.Column="0" VerticalAlignment="Center" Margin="18,0,0,0">
+                                                <TextBlock Text="{Binding CreatedAt, StringFormat='{}{0:yyyy-MM-dd HH:mm:ss}'}"
+                                                           FontSize="13"
+                                                           FontWeight="Medium" />
+                                            </StackPanel>
+
+                                            <!-- Size -->
+                                            <TextBlock Grid.Column="1"
+                                                       Text="{Binding SizeText}"
+                                                       FontSize="13"
+                                                       Foreground="{DynamicResource TextSecondaryBrush}"
+                                                       VerticalAlignment="Center" />
+
+                                            <!-- Type -->
+                                            <Border Grid.Column="2"
+                                                    VerticalAlignment="Center"
+                                                    Padding="8,3"
+                                                    CornerRadius="999"
+                                                    Background="{DynamicResource SecondaryCardBackgroundBrush}"
+                                                    BorderThickness="0"
+                                                    HorizontalAlignment="Left">
+                                                <TextBlock Text="{Binding Type}"
+                                                           FontSize="11"
+                                                           Foreground="{DynamicResource TextSecondaryBrush}" />
+                                            </Border>
+
+                                            <!-- Validation -->
+                                            <StackPanel Grid.Column="3"
+                                                        Orientation="Horizontal"
+                                                        VerticalAlignment="Center">
+                                                <TextBlock Text="&#xE73E;"
+                                                           FontFamily="Segoe MDL2 Assets"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource SuccessBrush}"
+                                                           VerticalAlignment="Center" />
+                                                <TextBlock Margin="6,0,0,0"
+                                                           Text="{Binding StatusText}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource SuccessBrush}"
+                                                           VerticalAlignment="Center" />
+                                            </StackPanel>
+
+                                            <!-- Chevron -->
+                                            <TextBlock Grid.Column="4"
+                                                       HorizontalAlignment="Right"
+                                                       VerticalAlignment="Center"
+                                                       Text="&#xE76C;"
+                                                       FontFamily="Segoe MDL2 Assets"
+                                                       FontSize="14"
+                                                       Foreground="{DynamicResource TextMutedBrush}"
+                                                       Margin="0,0,18,0" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
                     </Grid>
+                </Border>
 
-                    <DataGrid Grid.Row="1"
-                              Margin="0,16,0,0"
-                              AutoGenerateColumns="False"
-                              CanUserAddRows="False"
-                              HeadersVisibility="Column"
-                              ItemsSource="{Binding RecentBackups}"
-                              SelectedItem="{Binding SelectedBackup, Mode=TwoWay}">
-                        <DataGrid.Columns>
-                            <DataGridCheckBoxColumn Binding="{Binding IsMarkedForDeletion, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Header="删除" Width="70" />
-                            <DataGridTextColumn Binding="{Binding Name}" Header="名称" IsReadOnly="True" Width="*" />
-                            <DataGridTextColumn Binding="{Binding StatusText}" Header="状态" IsReadOnly="True" Width="120" />
-                            <DataGridTextColumn Binding="{Binding Type}" Header="类型" IsReadOnly="True" Width="120" />
-                            <DataGridTextColumn Binding="{Binding CreatedAt}" Header="创建时间" IsReadOnly="True" Width="170" />
-                            <DataGridTextColumn Binding="{Binding SizeText}" Header="大小" IsReadOnly="True" Width="100" />
-                            <DataGridTextColumn Binding="{Binding Note}" Header="备注" IsReadOnly="True" Width="*" />
-                        </DataGrid.Columns>
-                    </DataGrid>
-                </Grid>
-            </Border>
+                <!-- Restore Confirmation Area -->
+                <Border Grid.Row="2"
+                        BorderBrush="{DynamicResource DangerBrush}"
+                        BorderThickness="2"
+                        CornerRadius="12"
+                        Padding="24"
+                        Background="{DynamicResource CardBackgroundBrush}">
+                    <StackPanel>
+                        <!-- Warning Header -->
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                            <Border Width="48" Height="48"
+                                    CornerRadius="24"
+                                    Background="#FEE2E2">
+                                <TextBlock HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Text="&#xE7BA;"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="22"
+                                           Foreground="{DynamicResource DangerBrush}" />
+                            </Border>
+                        </StackPanel>
+                        <TextBlock Margin="0,14,0,0"
+                                   Text="恢复数据确认"
+                                   FontSize="18"
+                                   FontWeight="Bold"
+                                   HorizontalAlignment="Center" />
+                        <TextBlock Margin="0,8,0,0"
+                                   TextWrapping="Wrap"
+                                   HorizontalAlignment="Center"
+                                   TextAlignment="Center"
+                                   FontSize="13"
+                                   Foreground="{DynamicResource TextSecondaryBrush}">
+                            <Run Text="正在准备恢复至 " />
+                            <Run Text="{Binding SelectedBackupName, Mode=OneWay}" FontWeight="SemiBold" Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <Run Text=" 的备份快照。此操作是" />
+                            <Run Text="毁灭性且不可逆" FontWeight="Bold" Foreground="{DynamicResource DangerBrush}" />
+                            <Run Text="的，将完全覆盖当前的游戏世界存档。" />
+                        </TextBlock>
 
-            <ScrollViewer Grid.Column="1" Margin="16,0,0,0" VerticalScrollBarVisibility="Auto">
+                        <!-- Check Cards -->
+                        <Grid Margin="0,20,0,0">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+
+                            <Border Grid.Column="0"
+                                    Margin="0,0,8,0"
+                                    Padding="14"
+                                    CornerRadius="10"
+                                    Background="{DynamicResource SecondaryCardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="1">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE7E8;"
+                                                   FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="14"
+                                                   Foreground="{DynamicResource SuccessBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Margin="8,0,0,0"
+                                                   Text="服务器状态检查"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                        <TextBlock Text="&#xE73E;"
+                                                   FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource SuccessBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Margin="6,0,0,0"
+                                                   Text="已停止 (允许操作)"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource SuccessBrush}"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <Border Grid.Column="1"
+                                    Margin="8,0,0,0"
+                                    Padding="14"
+                                    CornerRadius="10"
+                                    Background="{DynamicResource SecondaryCardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="1">
+                                <StackPanel>
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock Text="&#xE7C2;"
+                                                   FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="14"
+                                                   Foreground="{DynamicResource AccentBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Margin="8,0,0,0"
+                                                   Text="快照完整性"
+                                                   FontSize="12"
+                                                   FontWeight="SemiBold"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                    <StackPanel Margin="0,8,0,0" Orientation="Horizontal">
+                                        <TextBlock Text="&#xE73E;"
+                                                   FontFamily="Segoe MDL2 Assets"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource SuccessBrush}"
+                                                   VerticalAlignment="Center" />
+                                        <TextBlock Margin="6,0,0,0"
+                                                   Text="{Binding BackupStatusMessage}"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource SuccessBrush}"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+
+                        <!-- Confirmation Checkbox -->
+                        <CheckBox Margin="0,20,0,0"
+                                  HorizontalAlignment="Center"
+                                  IsChecked="{Binding IsRestoreConfirmed}">
+                            <TextBlock Text="我已知晓此操作将清除当前所有未备份的进度"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}" />
+                        </CheckBox>
+
+                        <!-- Restore Button -->
+                        <Button Margin="0,16,0,0"
+                                HorizontalAlignment="Stretch"
+                                MaxWidth="400"
+                                Command="{Binding RestoreBackupCommand}"
+                                Padding="0,12"
+                                FontSize="14"
+                                FontWeight="Bold"
+                                IsEnabled="{Binding CanExecuteRestore}"
+                                Style="{StaticResource DangerActionButtonStyle}">
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                <TextBlock Text="&#xE7A7;"
+                                           FontFamily="Segoe MDL2 Assets"
+                                           FontSize="15"
+                                           VerticalAlignment="Center" />
+                                <TextBlock Margin="8,0,0,0"
+                                           Text="执行全量回档 (不可撤销)"
+                                           VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <!-- Right: Settings & Logs -->
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
                 <StackPanel>
+                    <!-- Automation Settings -->
                     <Border Style="{StaticResource CardBorderStyle}">
                         <StackPanel>
-                            <TextBlock Text="回档约束" Style="{StaticResource CardTitleTextStyle}" />
-                            <TextBlock Margin="0,12,0,0" Text="1. 仅允许在停服状态执行回档" />
-                            <TextBlock Text="2. 回档前自动创建安全备份" />
-                            <TextBlock Text="3. 仅恢复 CacheDirectory 下的 Server、World 与 db 数据" />
-                            <TextBlock Text="4. 每次操作都会写入备份日志，便于追溯" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
-                        <StackPanel>
-                            <TextBlock Text="手动备份备注" Style="{StaticResource CardTitleTextStyle}" />
-                            <TextBox Margin="0,12,0,0"
-                                     Padding="10,8"
-                                     Text="{Binding ManualBackupNoteInput, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Margin="0,12,0,0"
-                                       Text="最多保留备份数量"
-                                       Style="{StaticResource HintTextStyle}" />
-                            <TextBox Margin="0,6,0,0"
-                                     MaxWidth="160"
-                                     HorizontalAlignment="Left"
-                                     Padding="10,8"
-                                     Text="{Binding BackupRetentionCountInput, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Margin="0,6,0,0"
-                                       Text="自动清理仅会删除本工具识别的旧备份目录，未包含 metadata.json 的目录会被跳过。"
+                            <TextBlock Text="自动化策略设置"
+                                       Style="{StaticResource CardTitleTextStyle}" />
+                            <TextBlock Margin="0,8,0,0"
+                                       Text="配置自动备份频率与保留策略。"
                                        Style="{StaticResource HintTextStyle}"
                                        TextWrapping="Wrap" />
-                            <WrapPanel Margin="0,12,0,0">
-                                <Button Margin="0,0,10,10"
-                                        Padding="14,8"
-                                        Command="{Binding CreateManualBackupCommand}"
-                                        Content="创建手动备份" />
-                                <Button Margin="0,0,10,10"
-                                        Padding="14,8"
-                                        Command="{Binding OpenBackupRootFolderCommand}"
-                                        Content="打开备份根目录" />
-                            </WrapPanel>
-                        </StackPanel>
-                    </Border>
 
-                    <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
-                        <StackPanel>
-                            <TextBlock Text="计划自动备份" Style="{StaticResource CardTitleTextStyle}" />
-                            <CheckBox Margin="0,12,0,0"
-                                      Content="启用计划自动备份"
-                                      IsChecked="{Binding EnableScheduledBackup}" />
-                            <TextBlock Margin="0,12,0,0"
-                                       Text="备份间隔分钟"
-                                       Style="{StaticResource HintTextStyle}" />
-                            <TextBox Margin="0,6,0,0"
-                                     MaxWidth="160"
-                                     HorizontalAlignment="Left"
-                                     Padding="10,8"
-                                     Text="{Binding ScheduledBackupIntervalMinutesInput, UpdateSourceTrigger=PropertyChanged}" />
-                            <CheckBox Margin="0,12,0,0"
+                            <!-- Enable Auto Backup -->
+                            <Grid Margin="0,16,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="自动计划备份"
+                                               FontSize="13"
+                                               FontWeight="Medium" />
+                                    <TextBlock Margin="0,2,0,0"
+                                               Text="按固定时间间隔保存快照"
+                                               FontSize="11"
+                                               Foreground="{DynamicResource TextMutedBrush}" />
+                                </StackPanel>
+                                <CheckBox Grid.Column="1"
+                                          VerticalAlignment="Center"
+                                          IsChecked="{Binding EnableScheduledBackup}" />
+                            </Grid>
+
+                            <!-- Backup Frequency -->
+                            <TextBlock Margin="0,16,0,0"
+                                       Text="备份频率"
+                                       FontSize="11"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
+                            <ComboBox Margin="0,6,0,0"
+                                      SelectedValue="{Binding ScheduledBackupIntervalMinutesInput, Mode=TwoWay}"
+                                      SelectedValuePath="Tag"
+                                      VerticalContentAlignment="Center"
+                                      MinHeight="34"
+                                      Padding="10,7"
+                                      FontSize="13">
+                                <ComboBoxItem Tag="360" Content="每 6 小时备份一次" />
+                                <ComboBoxItem Tag="720" Content="每 12 小时备份一次" />
+                                <ComboBoxItem Tag="1440" Content="每天备份一次" />
+                                <ComboBoxItem Tag="30" Content="每 30 分钟备份一次" />
+                                <ComboBoxItem Tag="60" Content="每 1 小时备份一次" />
+                            </ComboBox>
+
+                            <!-- Retention Policy -->
+                            <TextBlock Margin="0,16,0,0"
+                                       Text="保留策略"
+                                       FontSize="11"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
+                            <Grid Margin="0,6,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBox Grid.Column="0"
+                                         Text="{Binding BackupRetentionCountInput, UpdateSourceTrigger=PropertyChanged}"
+                                         VerticalContentAlignment="Center"
+                                         MinHeight="34"
+                                         Padding="10,7"
+                                         FontSize="13" />
+                                <TextBlock Grid.Column="1"
+                                           Text="个最近副本"
+                                           FontSize="12"
+                                           Foreground="{DynamicResource TextSecondaryBrush}"
+                                           VerticalAlignment="Center"
+                                           Margin="10,0,0,0" />
+                            </Grid>
+                            <TextBlock Margin="0,4,0,0"
+                                       Text="超出限制的旧备份将被自动清理以节省磁盘空间"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       TextWrapping="Wrap" />
+
+                            <!-- Save World Before Backup -->
+                            <CheckBox Margin="0,16,0,0"
                                       Content="备份前自动发送 save 并等待保存完成日志"
                                       IsChecked="{Binding SaveWorldBeforeScheduledBackup}" />
+
+                            <!-- Status -->
                             <TextBlock Margin="0,12,0,0"
-                                       Text="保存完成日志最大等待秒数"
-                                       Style="{StaticResource HintTextStyle}" />
-                            <TextBox Margin="0,6,0,0"
-                                     MaxWidth="160"
-                                     HorizontalAlignment="Left"
-                                     Padding="10,8"
-                                     Text="{Binding ScheduledBackupSaveMaxWaitSecondsInput, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Margin="0,12,0,0"
-                                       Text="保存完成日志关键字（每行或分号分隔）"
-                                       Style="{StaticResource HintTextStyle}" />
-                            <TextBox Margin="0,6,0,0"
-                                     MinHeight="86"
-                                     Padding="10,8"
-                                     AcceptsReturn="True"
-                                     VerticalScrollBarVisibility="Auto"
-                                     Text="{Binding ScheduledBackupSaveCompletionKeywordsInput, UpdateSourceTrigger=PropertyChanged}" />
-                            <TextBlock Margin="0,8,0,0"
                                        Text="{Binding ScheduledBackupStatusText}"
-                                       Style="{StaticResource HintTextStyle}"
-                                       TextWrapping="Wrap" />
-                            <TextBlock Margin="0,6,0,0"
-                                       Text="运行中服务器只有识别到 save 完成日志后才会继续备份；如果关键字不匹配，会中止本轮备份。"
-                                       Style="{StaticResource HintTextStyle}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextMutedBrush}"
                                        TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
 
+                    <!-- Operation Logs -->
+                    <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="340" />
+                            </Grid.RowDefinitions>
+
+                            <Border Grid.Row="0"
+                                    Padding="0,0,0,12"
+                                    BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="0,0,0,1">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="操作审计日志"
+                                               Style="{StaticResource CardTitleTextStyle}" />
+                                    <Button Grid.Column="1"
+                                            Content="清除日志"
+                                            FontSize="11"
+                                            Foreground="{DynamicResource AccentBrush}"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Padding="4,2"
+                                            Cursor="Hand" />
+                                </Grid>
+                            </Border>
+
+                            <ListBox Grid.Row="1"
+                                     BorderThickness="0"
+                                     Background="Transparent"
+                                     ItemsSource="{Binding BackupOperationLogs}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                                     ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                <ListBox.ItemContainerStyle>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        <Setter Property="Padding" Value="0" />
+                                        <Setter Property="Margin" Value="0" />
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border Padding="0,8"
+                                                            BorderBrush="{DynamicResource CardBorderBrush}"
+                                                            BorderThickness="0,0,0,1"
+                                                            Background="Transparent">
+                                                        <ContentPresenter />
+                                                    </Border>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                    </Style>
+                                </ListBox.ItemContainerStyle>
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <Grid>
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="28" />
+                                                <ColumnDefinition Width="*" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <!-- Icon -->
+                                            <Border Width="24" Height="24"
+                                                    CornerRadius="12"
+                                                    HorizontalAlignment="Center"
+                                                    VerticalAlignment="Top"
+                                                    Background="{DynamicResource SecondaryCardBackgroundBrush}">
+                                                <TextBlock HorizontalAlignment="Center"
+                                                           VerticalAlignment="Center"
+                                                           Text="&#xE7C3;"
+                                                           FontFamily="Segoe MDL2 Assets"
+                                                           FontSize="10"
+                                                           Foreground="{DynamicResource TextMutedBrush}" />
+                                            </Border>
+
+                                            <!-- Content -->
+                                            <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                                                <TextBlock Text="{Binding Message}"
+                                                           FontSize="12"
+                                                           FontWeight="Medium"
+                                                           TextWrapping="Wrap" />
+                                                <TextBlock Margin="0,2,0,0"
+                                                           Text="{Binding TimestampText}"
+                                                           FontSize="11"
+                                                           Foreground="{DynamicResource TextMutedBrush}" />
+                                            </StackPanel>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Border>
+
+                    <!-- Backup Details -->
                     <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
                         <StackPanel>
-                            <TextBlock Text="备份详情" Style="{StaticResource CardTitleTextStyle}" />
+                            <TextBlock Text="备份详情"
+                                       Style="{StaticResource CardTitleTextStyle}" />
                             <TextBlock Margin="0,12,0,0"
                                        Text="{Binding SelectedBackupDetails}"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextSecondaryBrush}"
                                        TextWrapping="Wrap" />
-                            <WrapPanel Margin="0,12,0,0">
-                                <Button Margin="0,0,10,10"
-                                        Padding="14,8"
+                            <StackPanel Margin="0,12,0,0" Orientation="Horizontal">
+                                <Button Margin="0,0,8,0"
                                         Command="{Binding OpenSelectedBackupFolderCommand}"
-                                        Content="打开当前备份目录" />
-                                <Button Margin="0,0,10,10"
-                                        Padding="14,8"
-                                        Command="{Binding DeleteSelectedBackupCommand}"
-                                        Content="删除当前备份" />
-                            </WrapPanel>
+                                        Content="打开备份目录"
+                                        Style="{StaticResource ToolbarButtonStyle}" />
+                                <Button Command="{Binding DeleteSelectedBackupCommand}"
+                                        Content="删除备份"
+                                        Style="{StaticResource DangerActionButtonStyle}" />
+                            </StackPanel>
                         </StackPanel>
                     </Border>
 
-                    <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
-                        <StackPanel>
-                            <TextBlock Text="回档操作" Style="{StaticResource CardTitleTextStyle}" />
-                            <TextBlock Margin="0,12,0,0"
-                                       Text="{Binding SelectedBackupSummary}"
-                                       TextWrapping="Wrap" />
-                            <CheckBox Margin="0,12,0,0"
-                                      Content="回档完成后自动启动服务器"
-                                      IsChecked="{Binding StartServerAfterRestore}" />
-                            <Button Margin="0,12,0,0"
-                                    Padding="14,8"
-                                    Command="{Binding RestoreBackupCommand}"
-                                    Content="回档到当前选中备份" />
-                        </StackPanel>
-                    </Border>
-
-                    <Border Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
-                        <StackPanel>
-                            <TextBlock Text="操作日志" Style="{StaticResource CardTitleTextStyle}" />
-                            <TextBlock Margin="0,8,0,0"
-                                       Text="{Binding BackupActionSummary}"
-                                       Style="{StaticResource HintTextStyle}" />
-                            <DataGrid Margin="0,12,0,0"
-                                      AutoGenerateColumns="False"
-                                      CanUserAddRows="False"
-                                      HeadersVisibility="Column"
-                                      IsReadOnly="True"
-                                      ItemsSource="{Binding BackupOperationLogs}">
-                                <DataGrid.Columns>
-                                    <DataGridTextColumn Binding="{Binding TimestampText}" Header="时间" Width="160" />
-                                    <DataGridTextColumn Binding="{Binding Level}" Header="级别" Width="70" />
-                                    <DataGridTextColumn Binding="{Binding Operation}" Header="操作" Width="90" />
-                                    <DataGridTextColumn Binding="{Binding Message}" Header="内容" Width="*" />
-                                </DataGrid.Columns>
-                            </DataGrid>
-                        </StackPanel>
-                    </Border>
+                    <Border Margin="0,0,0,16" Height="0" />
                 </StackPanel>
             </ScrollViewer>
         </Grid>

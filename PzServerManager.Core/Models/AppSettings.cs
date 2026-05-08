@@ -2,6 +2,8 @@ namespace PzServerManager.Core.Models;
 
 public sealed class AppSettings
 {
+    public string ThemeMode { get; set; } = "Light";
+
     public ServerProfile ServerProfile { get; set; } = new();
 
     public bool BackupBeforeStart { get; set; }

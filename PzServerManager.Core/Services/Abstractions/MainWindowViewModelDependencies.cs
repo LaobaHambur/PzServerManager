@@ -10,4 +10,8 @@ public sealed class MainWindowViewModelDependencies
     public required IPlayerDirectoryService PlayerDirectoryService { get; init; }
     public required IWorkshopModService WorkshopModService { get; init; }
     public required IBackupService BackupService { get; init; }
+    public required ISystemResourceMonitorService SystemResourceMonitorService { get; init; }
+    public required IModSortService ModSortService { get; init; }
+    public required IModCategoryService ModCategoryService { get; init; }
+    public required IModPresetService ModPresetService { get; init; }
 }

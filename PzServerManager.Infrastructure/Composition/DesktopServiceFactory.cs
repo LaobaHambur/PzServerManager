@@ -16,7 +16,11 @@ public static class DesktopServiceFactory
             ServerOptionMetadataService = new ServerOptionMetadataService(),
             PlayerDirectoryService = new PlayerDirectoryService(),
             WorkshopModService = new WorkshopModService(),
-            BackupService = new BackupService()
+            BackupService = new BackupService(),
+            SystemResourceMonitorService = new SystemResourceMonitorService(),
+            ModSortService = new ModSortService(),
+            ModCategoryService = new ModCategoryService(),
+            ModPresetService = new ModPresetService()
         };
     }
 }

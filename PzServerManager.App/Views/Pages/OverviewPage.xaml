@@ -1,82 +1,369 @@
 <UserControl x:Class="PzServerManager.App.Views.Pages.OverviewPage"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:behaviors="clr-namespace:PzServerManager.App.Behaviors"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d">
-    <Grid Margin="0,12,0,0">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
+    <ScrollViewer VerticalScrollBarVisibility="Auto">
+        <StackPanel>
+            <UniformGrid Columns="4">
+                <Border Margin="0,0,12,0" Style="{StaticResource MetricCardBorderStyle}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="运行时间"
+                                       Style="{StaticResource CardEyebrowTextStyle}" />
+                            <TextBlock Grid.Column="1"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       Text="&#xE823;" />
+                        </Grid>
+                        <TextBlock Margin="0,12,0,0"
+                                   Text="{Binding RuntimeDurationValueText}"
+                                   Style="{StaticResource MetricValueTextStyle}"
+                                   TextWrapping="Wrap" />
+                        <TextBlock Margin="0,8,0,0"
+                                   Text="{Binding RuntimeSnapshot.ControlMode}"
+                                   Style="{StaticResource HintTextStyle}" />
+                    </StackPanel>
+                </Border>
+                <Border Margin="0,0,12,0" Style="{StaticResource MetricCardBorderStyle}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="内存负载"
+                                       Style="{StaticResource CardEyebrowTextStyle}" />
+                            <TextBlock Grid.Column="1"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       Text="&#xE950;" />
+                        </Grid>
+                        <TextBlock Margin="0,12,0,0"
+                                   Text="{Binding MemoryUsagePercentText}"
+                                   Style="{StaticResource MetricValueTextStyle}"
+                                   TextWrapping="Wrap" />
+                        <TextBlock Margin="0,8,0,0"
+                                   Text="{Binding MemoryUsageDetailText}"
+                                   Style="{StaticResource HintTextStyle}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+                <Border Margin="0,0,12,0" Style="{StaticResource MetricCardBorderStyle}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="在线玩家"
+                                       Style="{StaticResource CardEyebrowTextStyle}" />
+                            <TextBlock Grid.Column="1"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       Text="&#xE716;" />
+                        </Grid>
+                        <TextBlock Margin="0,12,0,0"
+                                   Text="{Binding OnlinePlayersMetricText}"
+                                   Style="{StaticResource MetricValueTextStyle}"
+                                   TextWrapping="Wrap" />
+                        <TextBlock Margin="0,8,0,0"
+                                   Text="{Binding OnlinePlayersDetailText}"
+                                   Style="{StaticResource HintTextStyle}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+                <Border Style="{StaticResource MetricCardBorderStyle}">
+                    <StackPanel>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="备份状态"
+                                       Style="{StaticResource CardEyebrowTextStyle}" />
+                            <TextBlock Grid.Column="1"
+                                       FontFamily="Segoe MDL2 Assets"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       Text="&#xE81C;" />
+                        </Grid>
+                        <TextBlock Margin="0,12,0,0"
+                                   Text="{Binding StorageUsageMetricText}"
+                                   Style="{StaticResource MetricValueTextStyle}"
+                                   TextWrapping="Wrap" />
+                        <TextBlock Margin="0,8,0,0"
+                                   Text="{Binding StorageUsageDetailText}"
+                                   Style="{StaticResource HintTextStyle}"
+                                   TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </UniformGrid>
 
-        <TextBlock Text="总览"
-                   Style="{StaticResource SectionTitleTextStyle}" />
+            <Grid Margin="0,24,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="1.8*" />
+                    <ColumnDefinition Width="24" />
+                    <ColumnDefinition Width="1.05*" />
+                </Grid.ColumnDefinitions>
 
-        <Grid Grid.Row="1" Margin="0,16,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="*" />
-            </Grid.ColumnDefinitions>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
+                <StackPanel Grid.Column="0">
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
 
-            <Border Grid.Row="0" Grid.Column="0" Style="{StaticResource CardBorderStyle}">
-                <StackPanel>
-                    <TextBlock Text="运行状态" Style="{StaticResource CardTitleTextStyle}" />
-                    <TextBlock Text="{Binding StatusText}" FontSize="28" FontWeight="SemiBold" />
-                    <TextBlock Margin="0,8,0,0" Text="{Binding RuntimeSnapshot.ControlMode}" Style="{StaticResource HintTextStyle}" />
-                    <TextBlock Margin="0,4,0,0" Text="{Binding RuntimeDurationText}" Style="{StaticResource HintTextStyle}" />
-                    <TextBlock Margin="0,4,0,0" Text="{Binding LastStartedAtText}" Style="{StaticResource HintTextStyle}" />
-                    <TextBlock Margin="0,4,0,0" Text="{Binding LastStoppedAtText}" Style="{StaticResource HintTextStyle}" />
-                    <TextBlock Margin="0,4,0,0" Text="{Binding LastExitSummaryText}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
-                    <TextBlock Margin="0,4,0,0" Text="{Binding RuntimeSnapshot.LastErrorSummary}" TextWrapping="Wrap" />
-                    <WrapPanel Margin="0,14,0,0">
-                        <Button MinWidth="96" Margin="0,0,10,10" Padding="14,8" Command="{Binding StartServerCommand}" Content="启动服务器" />
-                        <Button MinWidth="96" Margin="0,0,10,10" Padding="14,8" Command="{Binding SaveWorldCommand}" Content="保存世界" />
-                        <Button MinWidth="96" Margin="0,0,10,10" Padding="14,8" Command="{Binding StopServerCommand}" Content="停止服务器" />
-                        <Button MinWidth="96" Margin="0,0,10,10" Padding="14,8" Command="{Binding RestartServerCommand}" Content="重启服务器" />
-                    </WrapPanel>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="系统运行记录"
+                                           VerticalAlignment="Center"
+                                           Style="{StaticResource CardTitleTextStyle}" />
+                                <Button Grid.Column="1"
+                                        Command="{Binding OpenConsoleWorkspaceCommand}"
+                                        Content="查看完整控制台"
+                                        Foreground="{DynamicResource AccentBrush}"
+                                        Style="{StaticResource GhostButtonStyle}" />
+                            </Grid>
+
+                            <Border Grid.Row="1"
+                                    Margin="0,18,0,0"
+                                    Background="{DynamicResource ConsoleSurfaceBrush}"
+                                    BorderBrush="{DynamicResource ConsoleBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="16">
+                                <Grid Height="320">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="*" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <RichTextBox x:Name="OverviewConsoleRichTextBox"
+                                                 Padding="12,8"
+                                                 Background="Transparent"
+                                                 BorderThickness="0"
+                                                 IsDocumentEnabled="False"
+                                                 IsReadOnly="True"
+                                                 IsReadOnlyCaretVisible="True"
+                                                 SelectionBrush="{DynamicResource AccentBrush}"
+                                                 VerticalScrollBarVisibility="Auto"
+                                                 HorizontalScrollBarVisibility="Disabled" />
+
+                                    <Border Grid.Row="1"
+                                            Padding="14,10"
+                                            Background="#0AFFFFFF"
+                                            BorderBrush="{DynamicResource ConsoleBorderBrush}"
+                                            BorderThickness="0,1,0,0">
+                                        <TextBlock Text="Listening for new output..."
+                                                   Style="{StaticResource ConsoleMetaTextStyle}" />
+                                    </Border>
+                                </Grid>
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                    <Border Margin="0,20,0,0" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="快速指令组"
+                                       Style="{StaticResource CardTitleTextStyle}" />
+                            <TextBlock Margin="0,8,0,0"
+                                       Text="保持现有业务命令，优先把常用动作上移到总览首屏。"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                            <WrapPanel Margin="0,16,0,0">
+                                <Button Margin="0,0,10,10"
+                                        Command="{Binding SaveWorldCommand}"
+                                        Content="全局保存"
+                                        Style="{StaticResource ToolbarButtonStyle}" />
+                                <Button Margin="0,0,10,10"
+                                        Command="{Binding RestartServerCommand}"
+                                        Content="重启服务器"
+                                        Style="{StaticResource ToolbarButtonStyle}" />
+                                <Button Margin="0,0,10,10"
+                                        Command="{Binding StartServerCommand}"
+                                        Content="启动实例"
+                                        Style="{StaticResource PrimaryActionButtonStyle}" />
+                                <Button Margin="0,0,10,10"
+                                        Command="{Binding StopServerCommand}"
+                                        Content="停止实例"
+                                        Style="{StaticResource DangerActionButtonStyle}" />
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
-            </Border>
 
-            <Border Grid.Row="0" Grid.Column="1" Margin="16,0,0,0" Style="{StaticResource CardBorderStyle}">
-                <StackPanel>
-                    <TextBlock Text="启动参数" Style="{StaticResource CardTitleTextStyle}" />
-                    <TextBlock Text="{Binding MemorySummary}" FontSize="28" FontWeight="SemiBold" />
-                    <TextBlock Margin="0,8,0,0" Text="{Binding Profile.CacheDirectory}" TextWrapping="Wrap" />
-                    <TextBlock Margin="0,6,0,0" Text="{Binding NetworkSummary}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
-                    <TextBlock Margin="0,4,0,0" Text="{Binding BackupStrategyText}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
-                </StackPanel>
-            </Border>
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="环境元数据"
+                                       Style="{StaticResource CardTitleTextStyle}" />
+                            <TextBlock Margin="0,14,0,0"
+                                       Text="安装路径"
+                                       Style="{StaticResource CardEyebrowTextStyle}" />
+                            <Border Margin="0,6,0,0"
+                                    Padding="10"
+                                    Background="{DynamicResource SecondaryCardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10">
+                                <TextBlock FontFamily="Consolas, Cascadia Mono"
+                                           Style="{StaticResource MonoTextStyle}"
+                                           Text="{Binding Profile.InstallDirectory}"
+                                           TextWrapping="Wrap" />
+                            </Border>
+                            <TextBlock Margin="0,14,0,0"
+                                       Text="存档目录"
+                                       Style="{StaticResource CardEyebrowTextStyle}" />
+                            <Border Margin="0,6,0,0"
+                                    Padding="10"
+                                    Background="{DynamicResource SecondaryCardBackgroundBrush}"
+                                    BorderBrush="{DynamicResource CardBorderBrush}"
+                                    BorderThickness="1"
+                                    CornerRadius="10">
+                                <TextBlock FontFamily="Consolas, Cascadia Mono"
+                                           Style="{StaticResource MonoTextStyle}"
+                                           Text="{Binding WorldDirectoryPath}"
+                                           TextWrapping="Wrap" />
+                            </Border>
+                        </StackPanel>
+                    </Border>
 
-            <Border Grid.Row="1" Grid.Column="0" Margin="0,16,0,0" Style="{StaticResource CardBorderStyle}">
-                <StackPanel>
-                    <TextBlock Text="服务器摘要" Style="{StaticResource CardTitleTextStyle}" />
-                    <TextBlock Text="{Binding Profile.ServerName}" FontSize="22" FontWeight="SemiBold" />
-                    <TextBlock Margin="0,8,0,0" Text="{Binding Profile.InstallDirectory}" TextWrapping="Wrap" />
-                    <TextBlock Margin="0,8,0,0" Text="{Binding WorldDirectoryPath}" TextWrapping="Wrap" />
-                    <TextBlock Margin="0,12,0,0" Text="版本信息" Style="{StaticResource CardTitleTextStyle}" />
-                    <TextBlock Margin="0,8,0,0" Text="{Binding ServerBranchText, StringFormat=分支：{0}}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
-                    <TextBlock Margin="0,4,0,0" Text="{Binding ServerGameVersionText, StringFormat=版本：{0}}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
-                    <TextBlock Margin="0,4,0,0" Text="{Binding ServerBuildIdText, StringFormat=BuildID：{0}}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
-                    <TextBlock Margin="0,4,0,0" Text="{Binding ServerLastUpdatedText, StringFormat=最近更新：{0}}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
-                    <TextBlock Margin="0,8,0,0" Text="{Binding SettingsFilePath}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
-                    <TextBlock Margin="0,4,0,0" Text="{Binding PrimaryPhaseText}" Style="{StaticResource HintTextStyle}" TextWrapping="Wrap" />
-                </StackPanel>
-            </Border>
+                    <Border Margin="0,20,0,0" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="版本与网络信息"
+                                       Style="{StaticResource CardTitleTextStyle}" />
+                            <Grid Margin="0,14,0,0">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
 
-            <Border Grid.Row="1" Grid.Column="1" Margin="16,16,0,0" Style="{StaticResource CardBorderStyle}">
-                <StackPanel>
-                    <TextBlock Text="备份摘要" Style="{StaticResource CardTitleTextStyle}" />
-                    <TextBlock Text="{Binding BackupSummary}" FontSize="22" FontWeight="SemiBold" />
-                    <TextBlock Margin="0,8,0,0" Text="第一版默认保留手动备份、启动前备份与回档前安全备份。" TextWrapping="Wrap" />
-                    <TextBlock Margin="0,12,0,0" Text="启动命令预览" Style="{StaticResource CardTitleTextStyle}" />
-                    <TextBlock Margin="0,8,0,0" Text="{Binding LaunchPreview}" TextWrapping="Wrap" />
+                                <StackPanel Margin="0,0,12,0">
+                                    <TextBlock Text="游戏分支"
+                                               Style="{StaticResource CardEyebrowTextStyle}" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               Text="{Binding ServerBranchText}"
+                                               Style="{StaticResource BodyStrongTextStyle}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                                    <TextBlock Text="当前版本"
+                                               Style="{StaticResource CardEyebrowTextStyle}" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               Text="{Binding ServerGameVersionText}"
+                                               Style="{StaticResource BodyStrongTextStyle}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="1" Margin="0,16,12,0">
+                                    <TextBlock Text="默认端口"
+                                               Style="{StaticResource CardEyebrowTextStyle}" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               Text="{Binding DefaultPortText}"
+                                               Style="{StaticResource BodyStrongTextStyle}" />
+                                </StackPanel>
+
+                                <StackPanel Grid.Row="1" Grid.Column="1" Margin="12,16,0,0">
+                                    <TextBlock Text="UDP 范围"
+                                               Style="{StaticResource CardEyebrowTextStyle}" />
+                                    <TextBlock Margin="0,6,0,0"
+                                               Text="{Binding UdpPortRangeText}"
+                                               Style="{StaticResource BodyTextStyle}" />
+                                </StackPanel>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Margin="0,20,0,0" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="硬件占用预览"
+                                       Style="{StaticResource CardTitleTextStyle}" />
+                            <TextBlock Margin="0,8,0,0"
+                                       Text="{Binding HardwarePreviewStatusText}"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+
+                            <StackPanel Margin="0,14,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="CPU 线程负载"
+                                               Style="{StaticResource BodyTextStyle}" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding CpuUsagePercentText}"
+                                               Style="{StaticResource BodyStrongTextStyle}" />
+                                </Grid>
+                                <ProgressBar Height="8"
+                                             Margin="0,8,0,0"
+                                             Value="0"
+                                             Maximum="100"
+                                             behaviors:ProgressBarAnimationBehavior.AnimationMilliseconds="480"
+                                             behaviors:ProgressBarAnimationBehavior.AnimatedValue="{Binding CpuUsageBarValue, Mode=OneWay}" />
+                            </StackPanel>
+
+                            <StackPanel Margin="0,16,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="物理内存 (RAM)"
+                                               Style="{StaticResource BodyTextStyle}" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding MemoryUsagePercentText}"
+                                               Style="{StaticResource BodyStrongTextStyle}" />
+                                </Grid>
+                                <ProgressBar Height="8"
+                                             Margin="0,8,0,0"
+                                             Value="0"
+                                             Maximum="100"
+                                             behaviors:ProgressBarAnimationBehavior.AnimationMilliseconds="480"
+                                             behaviors:ProgressBarAnimationBehavior.AnimatedValue="{Binding MemoryUsageBarValue, Mode=OneWay}" />
+                                <TextBlock Margin="0,8,0,0"
+                                           Text="{Binding MemoryUsageDetailText}"
+                                           Style="{StaticResource HintTextStyle}" />
+                            </StackPanel>
+
+                            <StackPanel Margin="0,16,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="Auto" />
+                                    </Grid.ColumnDefinitions>
+                                    <TextBlock Text="IO 读写频率"
+                                               Style="{StaticResource BodyTextStyle}" />
+                                    <TextBlock Grid.Column="1"
+                                               Text="{Binding IoUsagePercentText}"
+                                               Style="{StaticResource BodyStrongTextStyle}" />
+                                </Grid>
+                                <ProgressBar Height="8"
+                                             Margin="0,8,0,0"
+                                             Value="0"
+                                             Maximum="100"
+                                             behaviors:ProgressBarAnimationBehavior.AnimationMilliseconds="480"
+                                             behaviors:ProgressBarAnimationBehavior.AnimatedValue="{Binding IoUsageBarValue, Mode=OneWay}" />
+                                <TextBlock Margin="0,8,0,0"
+                                           Text="{Binding IoUsageDetailText}"
+                                           Style="{StaticResource HintTextStyle}" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
-            </Border>
-        </Grid>
-    </Grid>
+            </Grid>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

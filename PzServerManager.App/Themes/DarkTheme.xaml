@@ -1,0 +1,76 @@
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Color x:Key="CanvasBaseColor">#FF0F1722</Color>
+    <Color x:Key="ShellSidebarColor">#FF0F1722</Color>
+    <Color x:Key="ShellHeaderColor">#FF1E293B</Color>
+    <Color x:Key="ShellFooterColor">#FF1E293B</Color>
+    <Color x:Key="ShellHoverColor">#142B3E55</Color>
+    <Color x:Key="ShellActiveColor">#FF1E293B</Color>
+    <Color x:Key="SurfacePrimaryColor">#FF1E293B</Color>
+    <Color x:Key="SurfaceSecondaryColor">#FF16202E</Color>
+    <Color x:Key="SurfaceTertiaryColor">#FF111A27</Color>
+    <Color x:Key="SelectedSurfaceColor">#1F0EA5E9</Color>
+    <Color x:Key="BorderDefaultColor">#FF334155</Color>
+    <Color x:Key="BorderStrongColor">#FF475569</Color>
+    <Color x:Key="TextPrimaryColor">#FFF8FAFC</Color>
+    <Color x:Key="TextBodyStrongColor">#FFE2E8F0</Color>
+    <Color x:Key="TextBodyColor">#FFCBD5E1</Color>
+    <Color x:Key="TextSecondaryColor">#FF94A3B8</Color>
+    <Color x:Key="TextMutedColor">#FF64748B</Color>
+    <Color x:Key="StatusBarTextColor">#FF64748B</Color>
+    <Color x:Key="AccentPrimaryColor">#FF0EA5E9</Color>
+    <Color x:Key="AccentStrongColor">#FF38BDF8</Color>
+    <Color x:Key="AccentSubtleColor">#240EA5E9</Color>
+    <Color x:Key="SuccessColor">#FF10B981</Color>
+    <Color x:Key="WarningColor">#FFF0B452</Color>
+    <Color x:Key="DangerColor">#FFEF4444</Color>
+    <Color x:Key="ConsoleSurfaceColor">#FF020617</Color>
+    <Color x:Key="ConsoleBorderColor">#FF334155</Color>
+    <Color x:Key="ConsoleTextColor">#FFCBD5E1</Color>
+    <Color x:Key="ConsoleInfoColor">#FF38BDF8</Color>
+    <Color x:Key="ConsoleWarningColor">#FFFBBF24</Color>
+    <Color x:Key="ConsoleErrorColor">#FFFCA5A5</Color>
+    <Color x:Key="ConsoleCommandColor">#FFF8FAFC</Color>
+    <Color x:Key="InputBackgroundColor">#FF0F1722</Color>
+    <Color x:Key="InputBorderColor">#FF334155</Color>
+    <Color x:Key="GridHeaderColor">#FF16202E</Color>
+    <Color x:Key="OverlaySubtleColor">#28000000</Color>
+
+    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="{StaticResource CanvasBaseColor}" />
+    <SolidColorBrush x:Key="ShellSidebarBrush" Color="{StaticResource ShellSidebarColor}" />
+    <SolidColorBrush x:Key="ShellHeaderBrush" Color="{StaticResource ShellHeaderColor}" />
+    <SolidColorBrush x:Key="ShellFooterBrush" Color="{StaticResource ShellFooterColor}" />
+    <SolidColorBrush x:Key="ShellHoverBrush" Color="{StaticResource ShellHoverColor}" />
+    <SolidColorBrush x:Key="ShellActiveBrush" Color="{StaticResource ShellActiveColor}" />
+    <SolidColorBrush x:Key="CardBackgroundBrush" Color="{StaticResource SurfacePrimaryColor}" />
+    <SolidColorBrush x:Key="SecondaryCardBackgroundBrush" Color="{StaticResource SurfaceSecondaryColor}" />
+    <SolidColorBrush x:Key="SurfaceTertiaryBrush" Color="{StaticResource SurfaceTertiaryColor}" />
+    <SolidColorBrush x:Key="SelectedSurfaceBrush" Color="{StaticResource SelectedSurfaceColor}" />
+    <SolidColorBrush x:Key="CardBorderBrush" Color="{StaticResource BorderDefaultColor}" />
+    <SolidColorBrush x:Key="StrongBorderBrush" Color="{StaticResource BorderStrongColor}" />
+    <SolidColorBrush x:Key="CaptionBrush" Color="{StaticResource TextSecondaryColor}" />
+    <SolidColorBrush x:Key="MutedBrush" Color="{StaticResource TextMutedColor}" />
+    <SolidColorBrush x:Key="TextPrimaryBrush" Color="{StaticResource TextPrimaryColor}" />
+    <SolidColorBrush x:Key="TextBodyStrongBrush" Color="{StaticResource TextBodyStrongColor}" />
+    <SolidColorBrush x:Key="TextBodyBrush" Color="{StaticResource TextBodyColor}" />
+    <SolidColorBrush x:Key="TextSecondaryBrush" Color="{StaticResource TextSecondaryColor}" />
+    <SolidColorBrush x:Key="TextMutedBrush" Color="{StaticResource TextMutedColor}" />
+    <SolidColorBrush x:Key="StatusBarTextBrush" Color="{StaticResource StatusBarTextColor}" />
+    <SolidColorBrush x:Key="AccentBrush" Color="{StaticResource AccentPrimaryColor}" />
+    <SolidColorBrush x:Key="AccentStrongBrush" Color="{StaticResource AccentStrongColor}" />
+    <SolidColorBrush x:Key="AccentSubtleBrush" Color="{StaticResource AccentSubtleColor}" />
+    <SolidColorBrush x:Key="SuccessBrush" Color="{StaticResource SuccessColor}" />
+    <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource WarningColor}" />
+    <SolidColorBrush x:Key="DangerBrush" Color="{StaticResource DangerColor}" />
+    <SolidColorBrush x:Key="ConsoleSurfaceBrush" Color="{StaticResource ConsoleSurfaceColor}" />
+    <SolidColorBrush x:Key="ConsoleBorderBrush" Color="{StaticResource ConsoleBorderColor}" />
+    <SolidColorBrush x:Key="ConsoleTextBrush" Color="{StaticResource ConsoleTextColor}" />
+    <SolidColorBrush x:Key="ConsoleInfoBrush" Color="{StaticResource ConsoleInfoColor}" />
+    <SolidColorBrush x:Key="ConsoleWarningBrush" Color="{StaticResource ConsoleWarningColor}" />
+    <SolidColorBrush x:Key="ConsoleErrorBrush" Color="{StaticResource ConsoleErrorColor}" />
+    <SolidColorBrush x:Key="ConsoleCommandBrush" Color="{StaticResource ConsoleCommandColor}" />
+    <SolidColorBrush x:Key="InputBackgroundBrush" Color="{StaticResource InputBackgroundColor}" />
+    <SolidColorBrush x:Key="InputBorderBrush" Color="{StaticResource InputBorderColor}" />
+    <SolidColorBrush x:Key="GridHeaderBrush" Color="{StaticResource GridHeaderColor}" />
+    <SolidColorBrush x:Key="OverlaySubtleBrush" Color="{StaticResource OverlaySubtleColor}" />
+</ResourceDictionary>

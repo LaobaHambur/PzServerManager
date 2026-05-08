@@ -30,6 +30,8 @@ public sealed partial class MainWindowViewModel
     private RelayCommand _moveWorkshopMapUpCommand = null!;
     private RelayCommand _moveWorkshopMapDownCommand = null!;
     private RelayCommand _applyValidationSuggestionCommand = null!;
+    private RelayCommand _removeSingleWorkshopItemCommand = null!;
+    private RelayCommand _toggleFavoriteWorkshopItemCommand = null!;
 
     private string _workshopImportInput = string.Empty;
     private string _workshopStatusMessage = "尚未导入任何创意工坊条目。";
@@ -52,6 +54,7 @@ public sealed partial class MainWindowViewModel
     private bool _showOnlyWarningWorkshopItems;
     private bool _isWorkshopBusy;
     private bool _isSynchronizingWorkshopMapItems;
+    private WorkshopFilterMode _selectedWorkshopFilterMode = WorkshopFilterMode.All;
     private int _visibleWorkshopCount;
     private int _workshopReloadToken;
     private WorkshopItemViewModel? _selectedWorkshopItem;
@@ -100,6 +103,10 @@ public sealed partial class MainWindowViewModel
     public ICommand MoveWorkshopMapDownCommand => _moveWorkshopMapDownCommand;
 
     public ICommand ApplyValidationSuggestionCommand => _applyValidationSuggestionCommand;
+
+    public ICommand RemoveSingleWorkshopItemCommand => _removeSingleWorkshopItemCommand;
+
+    public ICommand ToggleFavoriteWorkshopItemCommand => _toggleFavoriteWorkshopItemCommand;
 
     public string WorkshopImportInput
     {
@@ -245,6 +252,37 @@ public sealed partial class MainWindowViewModel
         }
     }
 
+    public WorkshopFilterMode SelectedWorkshopFilterMode
+    {
+        get => _selectedWorkshopFilterMode;
+        set
+        {
+            if (SetProperty(ref _selectedWorkshopFilterMode, value))
+            {
+                ShowOnlyEnabledWorkshopItems = value == WorkshopFilterMode.Enabled;
+                ShowOnlyInstalledWorkshopItems = value == WorkshopFilterMode.Installed;
+                ShowOnlyMapWorkshopItems = value == WorkshopFilterMode.MapMods;
+                ShowOnlyWarningWorkshopItems = value == WorkshopFilterMode.Warning;
+                ShowOnlyFavoritesWorkshopItems = value == WorkshopFilterMode.Favorites;
+                RefreshWorkshopCollectionView();
+            }
+        }
+    }
+
+    private bool _showOnlyFavoritesWorkshopItems;
+
+    public bool ShowOnlyFavoritesWorkshopItems
+    {
+        get => _showOnlyFavoritesWorkshopItems;
+        set
+        {
+            if (SetProperty(ref _showOnlyFavoritesWorkshopItems, value))
+            {
+                RefreshWorkshopCollectionView();
+            }
+        }
+    }
+
     public WorkshopItemViewModel? SelectedWorkshopItem
     {
         get => _selectedWorkshopItem;
@@ -382,6 +420,8 @@ public sealed partial class MainWindowViewModel
             RaiseWorkshopCommandCanExecuteChanged();
         };
         WorkshopMapItems.CollectionChanged += (_, _) => RaiseWorkshopCommandCanExecuteChanged();
+        InitializeSortingCommands();
+        InitializePresetCommands();
         RefreshWorkshopScanDiagnostics();
     }
 
@@ -404,6 +444,8 @@ public sealed partial class MainWindowViewModel
         _moveWorkshopMapUpCommand = new RelayCommand(MoveWorkshopMapUp, parameter => CanMoveWorkshopMap(parameter as WorkshopMapItemViewModel, -1));
         _moveWorkshopMapDownCommand = new RelayCommand(MoveWorkshopMapDown, parameter => CanMoveWorkshopMap(parameter as WorkshopMapItemViewModel, 1));
         _applyValidationSuggestionCommand = new RelayCommand(_ => ApplyValidationSuggestion(), _ => CanApplyValidationSuggestion);
+        _removeSingleWorkshopItemCommand = new RelayCommand(param => RemoveSingleWorkshopItem(param as WorkshopItemViewModel), param => param is WorkshopItemViewModel);
+        _toggleFavoriteWorkshopItemCommand = new RelayCommand(param => ToggleFavoriteWorkshopItem(param as WorkshopItemViewModel), param => param is WorkshopItemViewModel);
     }
 
     private void RaiseWorkshopCommandCanExecuteChanged()
@@ -441,6 +483,15 @@ public sealed partial class MainWindowViewModel
         _moveWorkshopMapUpCommand?.RaiseCanExecuteChanged();
         _moveWorkshopMapDownCommand?.RaiseCanExecuteChanged();
         _applyValidationSuggestionCommand?.RaiseCanExecuteChanged();
+        _removeSingleWorkshopItemCommand?.RaiseCanExecuteChanged();
+        _sortWorkshopItemsCommand?.RaiseCanExecuteChanged();
+        _detectDependencyCyclesCommand?.RaiseCanExecuteChanged();
+        _saveModPresetCommand?.RaiseCanExecuteChanged();
+        _loadModPresetCommand?.RaiseCanExecuteChanged();
+        _deleteModPresetCommand?.RaiseCanExecuteChanged();
+        _exportModPresetCommand?.RaiseCanExecuteChanged();
+        _importModPresetCommand?.RaiseCanExecuteChanged();
+        RaiseSortCommandCanExecuteChanged();
     }
 
     private bool FilterWorkshopItem(object item)
@@ -471,6 +522,11 @@ public sealed partial class MainWindowViewModel
         }
 
         if (ShowOnlyWarningWorkshopItems && !workshopItem.HasWarnings)
+        {
+            return false;
+        }
+
+        if (ShowOnlyFavoritesWorkshopItems && !workshopItem.IsFavorite)
         {
             return false;
         }
@@ -696,6 +752,12 @@ public sealed partial class MainWindowViewModel
                     .Distinct(StringComparer.OrdinalIgnoreCase)
                     .ToList(),
                 RequiredModIds = descriptor.RequiredModIds,
+                LoadAfter = descriptor.LoadAfter,
+                LoadBefore = descriptor.LoadBefore,
+                IncompatibleModIds = descriptor.IncompatibleModIds,
+                Category = descriptor.Category != Core.Models.Enums.ModCategory.Undefined ? descriptor.Category : remoteDetail.Category,
+                PreviewUrl = !string.IsNullOrWhiteSpace(remoteDetail.PreviewUrl) ? remoteDetail.PreviewUrl : descriptor.PreviewUrl,
+                PreviewImagePath = !string.IsNullOrWhiteSpace(descriptor.PreviewImagePath) ? descriptor.PreviewImagePath : remoteDetail.PreviewImagePath,
                 MapFolders = descriptor.MapFolders,
                 Notes = descriptor.Notes
                     .Concat(remoteDetail.Notes)
@@ -785,6 +847,12 @@ public sealed partial class MainWindowViewModel
             LocalDirectoryPath = item.LocalDirectoryPath,
             ModIds = item.ModIds.ToList(),
             RequiredModIds = item.RequiredModIds.ToList(),
+            LoadAfter = item.LoadAfter.ToList(),
+            LoadBefore = item.LoadBefore.ToList(),
+            IncompatibleModIds = item.IncompatibleModIds.ToList(),
+            Category = item.Category,
+            PreviewUrl = item.PreviewUrl,
+            PreviewImagePath = item.PreviewImagePath,
             MapFolders = item.MapFolders.ToList(),
             Notes = []
         };
@@ -804,7 +872,36 @@ public sealed partial class MainWindowViewModel
 
             if (existing is null)
             {
-                var item = new WorkshopItemViewModel(descriptor, shouldEnableItem);
+                var effectiveDescriptor = descriptor;
+                if (descriptor.Category == Core.Models.Enums.ModCategory.Undefined &&
+                    !string.IsNullOrWhiteSpace(descriptor.LocalDirectoryPath))
+                {
+                    var inferredCategory = _modCategoryService.InferCategory(descriptor.LocalDirectoryPath);
+                    if (inferredCategory != Core.Models.Enums.ModCategory.Undefined)
+                    {
+                        effectiveDescriptor = new WorkshopItemDescriptor
+                        {
+                            WorkshopId = descriptor.WorkshopId,
+                            Title = descriptor.Title,
+                            Author = descriptor.Author,
+                            SourceLabel = descriptor.SourceLabel,
+                            IsLocalInstalled = descriptor.IsLocalInstalled,
+                            LocalDirectoryPath = descriptor.LocalDirectoryPath,
+                            ModIds = descriptor.ModIds,
+                            RequiredModIds = descriptor.RequiredModIds,
+                            LoadAfter = descriptor.LoadAfter,
+                            LoadBefore = descriptor.LoadBefore,
+                            IncompatibleModIds = descriptor.IncompatibleModIds,
+                            Category = inferredCategory,
+                            PreviewUrl = descriptor.PreviewUrl,
+                            PreviewImagePath = descriptor.PreviewImagePath,
+                            MapFolders = descriptor.MapFolders,
+                            Notes = descriptor.Notes
+                        };
+                    }
+                }
+
+                var item = new WorkshopItemViewModel(effectiveDescriptor, shouldEnableItem);
                 item.PropertyChanged += OnWorkshopItemPropertyChanged;
                 WorkshopItems.Add(item);
                 continue;
@@ -925,6 +1022,14 @@ public sealed partial class MainWindowViewModel
                 }
             }
 
+            foreach (var incompatibleModId in item.IncompatibleModIds)
+            {
+                if (enabledModIds.Contains(NormalizeWorkshopDependencyId(incompatibleModId)))
+                {
+                    warnings.Add($"与 {incompatibleModId} 不兼容");
+                }
+            }
+
             foreach (var modId in item.ModIds)
             {
                 if (duplicateModIdMap.TryGetValue(modId, out var owners))
@@ -970,12 +1075,40 @@ public sealed partial class MainWindowViewModel
     private void RegenerateWorkshopPreview()
     {
         var enabledItems = WorkshopItems.Where(item => item.IsEnabled).ToList();
-        var enabledWorkshopIds = enabledItems
+
+        // 按依赖关系拓扑排序
+        var sortDescriptors = CreateSortDescriptors(enabledItems);
+
+        var sortResult = _modSortService.TopologicalSort(sortDescriptors);
+        var sortedWorkshopIdSet = sortResult.SortedWorkshopIds
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // 按排序结果重排 enabledItems
+        var sortedEnabledItems = new List<WorkshopItemViewModel>();
+        foreach (var workshopId in sortResult.SortedWorkshopIds)
+        {
+            var item = enabledItems.FirstOrDefault(i =>
+                i.WorkshopId.Equals(workshopId, StringComparison.OrdinalIgnoreCase));
+            if (item is not null)
+            {
+                sortedEnabledItems.Add(item);
+            }
+        }
+
+        foreach (var item in enabledItems)
+        {
+            if (!sortedWorkshopIdSet.Contains(item.WorkshopId))
+            {
+                sortedEnabledItems.Add(item);
+            }
+        }
+
+        var enabledWorkshopIds = sortedEnabledItems
             .Select(item => item.WorkshopId)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList();
 
-        var generatedModIds = enabledItems
+        var generatedModIds = sortedEnabledItems
             .SelectMany(item => item.ModIds)
             .Select(TryNormalizePreviewModId)
             .Where(modId => !string.IsNullOrWhiteSpace(modId))
@@ -988,7 +1121,7 @@ public sealed partial class MainWindowViewModel
             .Where(modId => !generatedModIds.Contains(modId, StringComparer.OrdinalIgnoreCase))
             .ToList();
 
-        var generatedMapFolders = enabledItems
+        var generatedMapFolders = sortedEnabledItems
             .SelectMany(item => item.MapFolders)
             .Where(map => !string.IsNullOrWhiteSpace(map))
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -1003,7 +1136,7 @@ public sealed partial class MainWindowViewModel
         WorkshopPreviewMapText = NormalizeMapPreview(string.Join(';', generatedMapFolders.Concat(preservedCurrentMaps).Distinct(StringComparer.OrdinalIgnoreCase)));
         RebuildWorkshopMapItems();
 
-        if (enabledItems.Count == 0)
+        if (sortedEnabledItems.Count == 0)
         {
             WorkshopPreviewWorkshopItemsText = string.Empty;
             WorkshopPreviewModsText = string.Join(';', preservedManualModIds);
@@ -1088,6 +1221,45 @@ public sealed partial class MainWindowViewModel
         }
         WorkshopStatusMessage = $"已从 Mod 管理列表移除 {markedItems.Count} 个勾选条目。";
         RaiseWorkshopCommandCanExecuteChanged();
+    }
+
+    private void RemoveSingleWorkshopItem(WorkshopItemViewModel? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        item.PropertyChanged -= OnWorkshopItemPropertyChanged;
+        WorkshopItems.Remove(item);
+
+        if (SelectedWorkshopItem == item)
+        {
+            SelectedWorkshopItem = WorkshopItems.FirstOrDefault();
+        }
+
+        UpdateWorkshopWarnings();
+        RegenerateWorkshopPreview();
+        RefreshWorkshopValidation();
+        if (SelectedWorkshopValidationIssue is not null)
+        {
+            FocusValidationIssue(SelectedWorkshopValidationIssue);
+        }
+        WorkshopStatusMessage = $"已移除条目：{item.Title}";
+        RaiseWorkshopCommandCanExecuteChanged();
+    }
+
+    private void ToggleFavoriteWorkshopItem(WorkshopItemViewModel? item)
+    {
+        if (item is null)
+        {
+            return;
+        }
+
+        item.IsFavorite = !item.IsFavorite;
+        WorkshopStatusMessage = item.IsFavorite
+            ? $"已收藏：{item.Title}"
+            : $"已取消收藏：{item.Title}";
     }
 
     private void ClearMarkedWorkshopItems()

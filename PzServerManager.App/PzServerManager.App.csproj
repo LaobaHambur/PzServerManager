@@ -17,4 +17,8 @@
         <ProjectReference Include="..\PzServerManager.Infrastructure\PzServerManager.Infrastructure.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+      <PackageReference Include="HandyControl" Version="3.5.1" />
+    </ItemGroup>
+
 </Project>

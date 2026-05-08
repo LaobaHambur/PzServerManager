@@ -6,6 +6,8 @@ public sealed class ServerRuntimeSnapshot
 {
     public ServerStatus Status { get; set; }
 
+    public int? ProcessId { get; set; }
+
     public int OnlinePlayerCount { get; set; }
 
     public string ControlMode { get; set; } = string.Empty;

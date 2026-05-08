@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using PzServerManager.Core.Configs;
 using PzServerManager.Core.Models;
+using PzServerManager.Core.Models.Enums;
 using PzServerManager.Core.Services.Abstractions;
 
 namespace PzServerManager.Infrastructure.Services.Runtime;
@@ -158,6 +159,11 @@ public sealed class WorkshopModService : IWorkshopModService
             IsLocalInstalled = false,
             LocalDirectoryPath = string.Empty,
             ModIds = [],
+            RequiredModIds = [],
+            LoadAfter = [],
+            LoadBefore = [],
+            IncompatibleModIds = [],
+            PreviewUrl = remoteItem.PreviewUrl,
             MapFolders = [],
             Notes = remoteItem.Notes.ToList()
         };
@@ -175,6 +181,7 @@ public sealed class WorkshopModService : IWorkshopModService
     private static WorkshopItemDescriptor MergeGroup(List<WorkshopItemDescriptor> items)
     {
         var primary = items[0];
+        var category = items.Select(item => item.Category).FirstOrDefault(c => c != ModCategory.Undefined);
         return new WorkshopItemDescriptor
         {
             WorkshopId = primary.WorkshopId,
@@ -188,6 +195,12 @@ public sealed class WorkshopModService : IWorkshopModService
             LocalDirectoryPath = items.Select(item => item.LocalDirectoryPath).FirstOrDefault(path => !string.IsNullOrWhiteSpace(path)) ?? string.Empty,
             ModIds = items.SelectMany(item => item.ModIds).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
             RequiredModIds = items.SelectMany(item => item.RequiredModIds).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+            LoadAfter = items.SelectMany(item => item.LoadAfter).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+            LoadBefore = items.SelectMany(item => item.LoadBefore).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+            IncompatibleModIds = items.SelectMany(item => item.IncompatibleModIds).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
+            Category = category,
+            PreviewUrl = items.Select(item => item.PreviewUrl).FirstOrDefault(url => !string.IsNullOrWhiteSpace(url)) ?? string.Empty,
+            PreviewImagePath = items.Select(item => item.PreviewImagePath).FirstOrDefault(path => !string.IsNullOrWhiteSpace(path)) ?? string.Empty,
             MapFolders = items.SelectMany(item => item.MapFolders).Distinct(StringComparer.OrdinalIgnoreCase).ToList(),
             Notes = items.SelectMany(item => item.Notes).Distinct(StringComparer.OrdinalIgnoreCase).ToList()
         };
@@ -293,6 +306,9 @@ public sealed class WorkshopModService : IWorkshopModService
                 Author = detail.TryGetProperty("creator", out var creatorElement)
                     ? creatorElement.ToString()
                     : string.Empty,
+                PreviewUrl = detail.TryGetProperty("preview_url", out var previewElement)
+                    ? previewElement.GetString() ?? string.Empty
+                    : string.Empty,
                 ModIds = ExtractModIdsFromDescription(detail),
                 Notes = BuildRemoteDescriptionNotes(detail)
             });
@@ -306,6 +322,9 @@ public sealed class WorkshopModService : IWorkshopModService
         var modIds = new List<string>();
         var modNames = new List<string>();
         var requiredModIds = new List<string>();
+        var loadAfter = new List<string>();
+        var loadBefore = new List<string>();
+        var incompatibleModIds = new List<string>();
 
         foreach (var modInfoPath in Directory.EnumerateFiles(directory, "mod.info", SearchOption.AllDirectories))
         {
@@ -333,6 +352,30 @@ public sealed class WorkshopModService : IWorkshopModService
                     requiredModIds.Add(requiredModId);
                 }
             }
+
+            foreach (var modId in metadata.LoadAfter)
+            {
+                if (!loadAfter.Contains(modId, StringComparer.OrdinalIgnoreCase))
+                {
+                    loadAfter.Add(modId);
+                }
+            }
+
+            foreach (var modId in metadata.LoadBefore)
+            {
+                if (!loadBefore.Contains(modId, StringComparer.OrdinalIgnoreCase))
+                {
+                    loadBefore.Add(modId);
+                }
+            }
+
+            foreach (var modId in metadata.IncompatibleModIds)
+            {
+                if (!incompatibleModIds.Contains(modId, StringComparer.OrdinalIgnoreCase))
+                {
+                    incompatibleModIds.Add(modId);
+                }
+            }
         }
 
         var mapFolders = Directory.EnumerateFiles(directory, "map.info", SearchOption.AllDirectories)
@@ -352,6 +395,8 @@ public sealed class WorkshopModService : IWorkshopModService
             notes.Add("未解析到地图目录；如果这是非地图 Mod，可忽略。");
         }
 
+        var previewImagePath = FindLocalPreviewImage(directory);
+
         return new WorkshopItemDescriptor
         {
             WorkshopId = workshopId,
@@ -361,9 +406,28 @@ public sealed class WorkshopModService : IWorkshopModService
             LocalDirectoryPath = directory,
             ModIds = modIds,
             RequiredModIds = requiredModIds,
+            LoadAfter = loadAfter,
+            LoadBefore = loadBefore,
+            IncompatibleModIds = incompatibleModIds,
+            PreviewImagePath = previewImagePath,
             MapFolders = mapFolders,
             Notes = notes
         };
+    }
+
+    private static string FindLocalPreviewImage(string directory)
+    {
+        var candidates = new[] { "preview.png", "preview.jpg", "preview.jpeg", "poster.png", "poster.jpg" };
+        foreach (var candidate in candidates)
+        {
+            var path = Path.Combine(directory, candidate);
+            if (File.Exists(path))
+            {
+                return path;
+            }
+        }
+
+        return string.Empty;
     }
 
     private static ParsedModInfo ParseModInfo(string filePath)
@@ -421,6 +485,10 @@ public sealed class WorkshopModService : IWorkshopModService
                 }
             }
         }
+
+        ParseModInfoField(metadata, ["loadafter", "loadafters"], parsed.LoadAfter);
+        ParseModInfoField(metadata, ["loadbefore", "loadbefores"], parsed.LoadBefore);
+        ParseModInfoField(metadata, ["incompatiblemods", "incompatible"], parsed.IncompatibleModIds);
 
         return parsed;
     }
@@ -552,12 +620,11 @@ public sealed class WorkshopModService : IWorkshopModService
         };
     }
 
+    private static readonly HttpClient SharedHttpClient = new() { Timeout = TimeSpan.FromSeconds(20) };
+
     private static HttpClient CreateHttpClient()
     {
-        return new HttpClient
-        {
-            Timeout = TimeSpan.FromSeconds(20)
-        };
+        return SharedHttpClient;
     }
 
     private static string GetFirstValue(Dictionary<string, List<string>> metadata, string key)
@@ -565,6 +632,31 @@ public sealed class WorkshopModService : IWorkshopModService
         return metadata.TryGetValue(key, out var values)
             ? values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value)) ?? string.Empty
             : string.Empty;
+    }
+
+    private static void ParseModInfoField(Dictionary<string, List<string>> metadata, string[] keys, List<string> target)
+    {
+        foreach (var key in keys)
+        {
+            if (!metadata.TryGetValue(key, out var values))
+            {
+                continue;
+            }
+
+            foreach (var value in values)
+            {
+                foreach (var modId in value
+                             .Split([',', ';'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                             .Select(NormalizeModId)
+                             .Where(item => !string.IsNullOrWhiteSpace(item)))
+                {
+                    if (!target.Contains(modId, StringComparer.OrdinalIgnoreCase))
+                    {
+                        target.Add(modId);
+                    }
+                }
+            }
+        }
     }
 
     private static string NormalizeModId(string value)
@@ -631,5 +723,11 @@ public sealed class WorkshopModService : IWorkshopModService
         public string Name { get; init; } = string.Empty;
 
         public List<string> RequiredModIds { get; } = [];
+
+        public List<string> LoadAfter { get; } = [];
+
+        public List<string> LoadBefore { get; } = [];
+
+        public List<string> IncompatibleModIds { get; } = [];
     }
 }

@@ -5,50 +5,171 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:behaviors="clr-namespace:PzServerManager.App.Behaviors"
              mc:Ignorable="d">
-    <Grid Margin="0,12,0,0">
+    <Grid>
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
+            <RowDefinition Height="14" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <TextBlock Text="控制台"
-                   Style="{StaticResource SectionTitleTextStyle}" />
+        <!-- 上下文 Header -->
+        <Border Padding="0"
+                Background="{DynamicResource CardBackgroundBrush}"
+                BorderBrush="{DynamicResource CardBorderBrush}"
+                BorderThickness="1"
+                CornerRadius="12">
+            <Grid Margin="16,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
 
-        <Grid Grid.Row="1" Margin="0,16,0,0">
+                <!-- 服务器名称 -->
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="&#xE9F5;"
+                               FontFamily="Segoe Fluent Icons"
+                               FontSize="14"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               VerticalAlignment="Center" />
+                    <TextBlock Margin="6,0,0,0"
+                               Text="PZ-SERVER-PRO-01"
+                               FontSize="13"
+                               FontWeight="Medium"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+
+                <!-- 分隔线 -->
+                <Border Grid.Column="1"
+                        Width="1"
+                        Margin="12,0"
+                        Background="{DynamicResource CardBorderBrush}" />
+
+                <!-- 连接状态 -->
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="7" Height="7" Fill="{DynamicResource SuccessBrush}" />
+                    <TextBlock Margin="6,0,0,0"
+                               Text="控制台连接正常"
+                               FontSize="13"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource SuccessBrush}" />
+                </StackPanel>
+
+                <!-- 操作按钮 -->
+                <StackPanel Grid.Column="4"
+                            Orientation="Horizontal"
+                            HorizontalAlignment="Right"
+                            VerticalAlignment="Center">
+                    <Button Margin="0,0,6,0"
+                            Command="{Binding ClearConsoleDisplayCommand}"
+                            Padding="10,5"
+                            Style="{StaticResource ToolbarButtonStyle}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xEDA7;"
+                                       FontFamily="Segoe Fluent Icons"
+                                       FontSize="13"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Margin="5,0,0,0"
+                                       Text="清除屏幕"
+                                       FontSize="12"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Margin="0,0,6,0"
+                            Command="{Binding OpenServerLogFileCommand}"
+                            Padding="10,5"
+                            Style="{StaticResource ToolbarButtonStyle}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="&#xE896;"
+                                       FontFamily="Segoe Fluent Icons"
+                                       FontSize="13"
+                                       VerticalAlignment="Center" />
+                            <TextBlock Margin="5,0,0,0"
+                                       Text="导出日志"
+                                       FontSize="12"
+                                       VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 主体区域 -->
+        <Grid Grid.Row="2">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="2*" />
                 <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="16" />
+                <ColumnDefinition Width="300" />
             </Grid.ColumnDefinitions>
 
-            <Border Style="{StaticResource CardBorderStyle}">
-                <StackPanel>
-                    <TextBlock Text="实时控制台输出" Style="{StaticResource CardTitleTextStyle}" />
-                    <ListBox Margin="0,12,0,0"
-                             Height="360"
-                             Background="Transparent"
-                             BorderThickness="0"
+            <!-- 左侧终端面 -->
+            <Border Background="{DynamicResource ConsoleSurfaceBrush}"
+                    BorderBrush="{DynamicResource ConsoleBorderBrush}"
+                    BorderThickness="1"
+                    CornerRadius="16"
+                    Padding="0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <!-- 终端顶部栏 -->
+                    <Border Padding="14,10"
+                            Background="{DynamicResource OverlaySubtleBrush}"
+                            BorderBrush="{DynamicResource ConsoleBorderBrush}"
+                            BorderThickness="0,0,0,1"
+                            CornerRadius="16,16,0,0">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse Width="9" Height="9" Fill="#CCEF4444" />
+                                <Ellipse Width="9" Height="9" Margin="7,0,0,0" Fill="#CCF59E0B" />
+                                <Ellipse Width="9" Height="9" Margin="7,0,0,0" Fill="#CC10B981" />
+                                <TextBlock Margin="12,0,0,0"
+                                           VerticalAlignment="Center"
+                                           FontFamily="Consolas, Cascadia Mono"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource TextMutedBrush}"
+                                           Text="bash — server-prod-01" />
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="STDOUT: Active"
+                                           FontFamily="Consolas, Cascadia Mono"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource TextMutedBrush}" />
+                                <TextBlock Margin="16,0,0,0"
+                                           Text="STDERR: Listening"
+                                           FontFamily="Consolas, Cascadia Mono"
+                                           FontSize="11"
+                                           Foreground="{DynamicResource TextMutedBrush}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <!-- 日志输出区 -->
+                    <ListBox Grid.Row="1"
+                             Margin="16,12,16,12"
+                             Style="{StaticResource TerminalListBoxStyle}"
                              behaviors:ListBoxAutoScrollBehavior.EnableAutoScroll="True"
-                             IsHitTestVisible="True"
-                             ItemsSource="{Binding ConsoleLogEntries}"
+                             ItemsSource="{Binding ConsoleLogCollectionView}"
                              ScrollViewer.HorizontalScrollBarVisibility="Disabled"
                              ScrollViewer.VerticalScrollBarVisibility="Auto">
                         <ListBox.ItemContainerStyle>
-                            <Style TargetType="ListBoxItem">
-                                <Setter Property="Padding" Value="0" />
-                                <Setter Property="Margin" Value="0" />
-                                <Setter Property="Focusable" Value="False" />
-                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-                            </Style>
+                            <Style TargetType="ListBoxItem" BasedOn="{StaticResource TerminalListBoxItemStyle}" />
                         </ListBox.ItemContainerStyle>
                         <ListBox.ItemTemplate>
                             <DataTemplate>
-                                <Border x:Name="LogEntryBorder"
-                                        Margin="0,0,0,6"
-                                        Padding="10,8"
-                                        Background="#FFF8FAFD"
-                                        BorderBrush="#FFE5EAF2"
-                                        BorderThickness="1"
-                                        CornerRadius="8">
+                                <Border Margin="0,1,0,1" Padding="0,1" Background="Transparent">
                                     <Border.ContextMenu>
                                         <ContextMenu DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
                                             <MenuItem Header="复制本条日志"
@@ -56,213 +177,352 @@
                                                       CommandParameter="{Binding}" />
                                         </ContextMenu>
                                     </Border.ContextMenu>
-                                    <TextBlock x:Name="LogEntryText"
-                                               FontFamily="Consolas"
-                                               Text="{Binding Text}"
-                                               TextWrapping="Wrap" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <TextBlock x:Name="TimestampText"
+                                                   Text="{Binding TimestampText}"
+                                                   FontFamily="Consolas, Cascadia Mono"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource TextMutedBrush}"
+                                                   VerticalAlignment="Center"
+                                                   Margin="0,0,12,0" />
+                                        <Border Padding="5,1"
+                                                CornerRadius="4"
+                                                Background="{DynamicResource OverlaySubtleBrush}"
+                                                Margin="0,0,10,0">
+                                            <TextBlock x:Name="LevelBadge"
+                                                       Text="{Binding LevelText}"
+                                                       Style="{StaticResource TerminalLevelTextStyle}" />
+                                        </Border>
+                                        <TextBlock x:Name="MessageText"
+                                                   Text="{Binding MessageText}"
+                                                   FontFamily="Consolas, Cascadia Mono"
+                                                   FontSize="12"
+                                                   Foreground="{DynamicResource ConsoleTextBrush}"
+                                                   TextWrapping="Wrap"
+                                                   VerticalAlignment="Center" />
+                                    </StackPanel>
                                 </Border>
                                 <DataTemplate.Triggers>
                                     <DataTrigger Binding="{Binding Level}" Value="Error">
-                                        <Setter TargetName="LogEntryBorder" Property="Background" Value="#FFFEECEC" />
-                                        <Setter TargetName="LogEntryBorder" Property="BorderBrush" Value="#FFF7C3C2" />
-                                        <Setter TargetName="LogEntryText" Property="Foreground" Value="#FFB42318" />
-                                        <Setter TargetName="LogEntryText" Property="FontWeight" Value="SemiBold" />
+                                        <Setter TargetName="LevelBadge" Property="Foreground" Value="{DynamicResource ConsoleErrorBrush}" />
+                                        <Setter TargetName="MessageText" Property="Foreground" Value="{DynamicResource ConsoleErrorBrush}" />
+                                        <Setter TargetName="MessageText" Property="FontWeight" Value="SemiBold" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Level}" Value="Warning">
-                                        <Setter TargetName="LogEntryBorder" Property="Background" Value="#FFFFF7E8" />
-                                        <Setter TargetName="LogEntryBorder" Property="BorderBrush" Value="#FFFAC27B" />
-                                        <Setter TargetName="LogEntryText" Property="Foreground" Value="#FFB54708" />
+                                        <Setter TargetName="LevelBadge" Property="Foreground" Value="{DynamicResource ConsoleWarningBrush}" />
+                                        <Setter TargetName="MessageText" Property="Foreground" Value="{DynamicResource ConsoleWarningBrush}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Level}" Value="Info">
-                                        <Setter TargetName="LogEntryBorder" Property="Background" Value="#FFEFF6FF" />
-                                        <Setter TargetName="LogEntryBorder" Property="BorderBrush" Value="#FFB2DDFF" />
-                                        <Setter TargetName="LogEntryText" Property="Foreground" Value="#FF175CD3" />
+                                        <Setter TargetName="LevelBadge" Property="Foreground" Value="{DynamicResource ConsoleInfoBrush}" />
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Level}" Value="Command">
-                                        <Setter TargetName="LogEntryBorder" Property="Background" Value="#FFF2F4F7" />
-                                        <Setter TargetName="LogEntryBorder" Property="BorderBrush" Value="#FFD0D5DD" />
-                                        <Setter TargetName="LogEntryText" Property="Foreground" Value="#FF344054" />
-                                        <Setter TargetName="LogEntryText" Property="FontWeight" Value="SemiBold" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding Level}" Value="Log">
-                                        <Setter TargetName="LogEntryBorder" Property="Background" Value="#FFF8FAFD" />
-                                        <Setter TargetName="LogEntryBorder" Property="BorderBrush" Value="#FFE4E7EC" />
-                                        <Setter TargetName="LogEntryText" Property="Foreground" Value="#FF475467" />
+                                        <Setter TargetName="LevelBadge" Property="Foreground" Value="{DynamicResource ConsoleCommandBrush}" />
+                                        <Setter TargetName="MessageText" Property="FontWeight" Value="SemiBold" />
                                     </DataTrigger>
                                 </DataTemplate.Triggers>
                             </DataTemplate>
                         </ListBox.ItemTemplate>
                     </ListBox>
-                    <TextBlock Margin="0,8,0,0"
-                               Text="位于底部时会自动跟随最新日志；手动滚到上方后将暂停自动滚动，回到底部后恢复。"
-                               Style="{StaticResource HintTextStyle}"
-                               TextWrapping="Wrap" />
-                    <WrapPanel Margin="0,10,0,0">
-                        <Button Margin="0,0,8,8"
-                                Padding="12,8"
-                                Command="{Binding OpenServerLogFileCommand}"
-                                Content="打开原生日志文件" />
-                        <Button Margin="0,0,8,8"
-                                Padding="12,8"
-                                Command="{Binding OpenServerLogFolderCommand}"
-                                Content="打开原生日志文件夹" />
-                        <Button Margin="0,0,8,8"
-                                Padding="12,8"
-                                Command="{Binding ClearConsoleDisplayCommand}"
-                                Content="清空当前显示日志" />
-                    </WrapPanel>
-                    <Grid Margin="0,12,0,0">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
 
-                        <TextBox Grid.Column="0"
-                                 MinHeight="36"
-                                 Padding="10,8"
-                                 PreviewKeyDown="OnConsoleCommandPreviewKeyDown"
-                                 Text="{Binding ConsoleCommandText, UpdateSourceTrigger=PropertyChanged}" />
-                        <Button Grid.Column="1"
-                                Margin="12,0,0,0"
-                                Padding="16,8"
-                                Command="{Binding SendConsoleCommandCommand}"
-                                Content="发送命令" />
-                    </Grid>
-                </StackPanel>
-            </Border>
+                    <!-- 底部命令输入栏 -->
+                    <Grid Grid.Row="2">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
 
-            <Border Grid.Column="1" Margin="16,0,0,0" Style="{StaticResource CardBorderStyle}">
-                <StackPanel>
-                    <TextBlock Text="快捷命令" Style="{StaticResource CardTitleTextStyle}" />
-                    <ItemsControl Margin="0,12,0,0" ItemsSource="{Binding ConsoleQuickCommands}">
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Grid Margin="0,0,0,8">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-
-                                    <Button Grid.Column="0"
-                                            Padding="12,10"
-                                            HorizontalContentAlignment="Left"
-                                            Command="{Binding DataContext.SendQuickCommandCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding CommandText}"
-                                            ToolTip="{Binding CommandText}">
-                                        <StackPanel>
-                                            <TextBlock FontWeight="SemiBold" Text="{Binding DisplayNameOrCommand}" />
-                                            <TextBlock Margin="0,4,0,0"
-                                                       Text="{Binding CommandText}"
-                                                       Style="{StaticResource HintTextStyle}"
-                                                       TextWrapping="Wrap" />
-                                        </StackPanel>
-                                    </Button>
-                                    <Button Grid.Column="1"
-                                            Margin="8,0,0,0"
-                                            Padding="10,8"
-                                            Command="{Binding DataContext.EditQuickCommandCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}"
-                                            Content="编辑" />
-                                    <Button Grid.Column="2"
-                                            Margin="8,0,0,0"
-                                            Padding="10,8"
-                                            Command="{Binding DataContext.DeleteQuickCommandCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                            CommandParameter="{Binding}"
-                                            Content="删除" />
+                        <!-- 命令建议弹出区域 -->
+                        <Border x:Name="SuggestionPanel"
+                                Grid.Row="0"
+                                Visibility="Collapsed"
+                                Background="{DynamicResource ConsoleBorderBrush}"
+                                BorderBrush="{DynamicResource ConsoleBorderBrush}"
+                                BorderThickness="0,1,0,1"
+                                Padding="0">
+                            <StackPanel>
+                                <Grid Margin="14,10,14,6">
+                                    <TextBlock Text="命令建议"
+                                               FontFamily="Consolas, Cascadia Mono"
+                                               FontSize="11"
+                                               FontWeight="SemiBold"
+                                               Foreground="{DynamicResource TextMutedBrush}" />
                                 </Grid>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                                <ListBox ItemsSource="{Binding ConsoleQuickCommands}"
+                                         BorderThickness="0"
+                                         Background="Transparent"
+                                         MaxHeight="180"
+                                         ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem" BasedOn="{StaticResource TerminalListBoxItemStyle}" />
+                                    </ListBox.ItemContainerStyle>
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Button HorizontalContentAlignment="Stretch"
+                                                    VerticalContentAlignment="Center"
+                                                    Command="{Binding DataContext.SendQuickCommandCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                    CommandParameter="{Binding CommandText}"
+                                                    Style="{StaticResource GhostButtonStyle}"
+                                                    Cursor="Hand"
+                                                    ToolTip="{Binding CommandText}">
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBlock Grid.Column="0"
+                                                               Text="{Binding DisplayText}"
+                                                               FontFamily="Consolas, Cascadia Mono"
+                                                               FontSize="12"
+                                                               Foreground="{DynamicResource ConsoleInfoBrush}"
+                                                               VerticalAlignment="Center"
+                                                               TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="›"
+                                                               FontSize="16"
+                                                               FontWeight="Bold"
+                                                               Foreground="{DynamicResource AccentBrush}"
+                                                               VerticalAlignment="Center"
+                                                               HorizontalAlignment="Right"
+                                                               Margin="8,0,0,0" />
+                                                </Grid>
+                                            </Button>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </StackPanel>
+                        </Border>
 
-                    <Separator Margin="0,12,0,12" />
-                    <TextBlock Text="自定义快捷命令" Style="{StaticResource CardTitleTextStyle}" />
-                    <TextBlock Margin="0,8,0,0"
-                               Text="名称只用于显示，发送到服务器的内容以命令为准。命令可使用 {player}、{message}、{item}、{count} 等占位符，发送前会自动要求补全。"
-                               Style="{StaticResource HintTextStyle}"
-                               TextWrapping="Wrap" />
-                    <TextBlock Margin="0,12,0,4" Text="显示名称" />
-                    <TextBox MinHeight="34"
-                             Padding="10,7"
-                             Text="{Binding QuickCommandNameInput, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Margin="0,10,0,4" Text="服务器命令" />
-                    <TextBox x:Name="QuickCommandTextBox"
-                             MinHeight="34"
-                             Padding="10,7"
-                             Text="{Binding QuickCommandTextInput, UpdateSourceTrigger=PropertyChanged}" />
-                    <TextBlock Margin="0,8,0,4"
-                               Text="插入占位符"
-                               Style="{StaticResource HintTextStyle}" />
-                    <WrapPanel>
-                        <Button Margin="0,0,6,6"
-                                Padding="8,5"
-                                Click="OnQuickCommandTokenClick"
-                                Content="玩家 {player}"
-                                Tag="{}{player}"
-                                ToolTip="玩家名，发送前可从在线玩家下拉选择" />
-                        <Button Margin="0,0,6,6"
-                                Padding="8,5"
-                                Click="OnQuickCommandTokenClick"
-                                Content="目标 {target}"
-                                Tag="{}{target}"
-                                ToolTip="目标玩家，适合传送类命令" />
-                        <Button Margin="0,0,6,6"
-                                Padding="8,5"
-                                Click="OnQuickCommandTokenClick"
-                                Content="消息 {message}"
-                                Tag="{}{message}"
-                                ToolTip="广播或服务器消息内容" />
-                        <Button Margin="0,0,6,6"
-                                Padding="8,5"
-                                Click="OnQuickCommandTokenClick"
-                                Content="物品 {item}"
-                                Tag="{}{item}"
-                                ToolTip="物品脚本名，例如 Base.Axe" />
-                        <Button Margin="0,0,6,6"
-                                Padding="8,5"
-                                Click="OnQuickCommandTokenClick"
-                                Content="数量 {count}"
-                                Tag="{}{count}"
-                                ToolTip="数量值" />
-                        <Button Margin="0,0,6,6"
-                                Padding="8,5"
-                                Click="OnQuickCommandTokenClick"
-                                Content="原因 {reason}"
-                                Tag="{}{reason}"
-                                ToolTip="踢出、封禁等操作原因" />
-                        <Button Margin="0,0,6,6"
-                                Padding="8,5"
-                                Click="OnQuickCommandTokenClick"
-                                Content="技能 {skill}"
-                                Tag="{}{skill}"
-                                ToolTip="技能名，例如 Electricity" />
-                        <Button Margin="0,0,6,6"
-                                Padding="8,5"
-                                Click="OnQuickCommandTokenClick"
-                                Content="经验 {xp}"
-                                Tag="{}{xp}"
-                                ToolTip="技能经验值" />
-                    </WrapPanel>
-                    <WrapPanel Margin="0,12,0,0">
-                        <Button Margin="0,0,8,8"
-                                Padding="12,8"
-                                Command="{Binding SaveQuickCommandCommand}"
-                                Content="{Binding QuickCommandSaveButtonText}" />
-                        <Button Margin="0,0,8,8"
-                                Padding="12,8"
-                                Command="{Binding ClearQuickCommandEditorCommand}"
-                                Content="清空" />
-                        <Button Margin="0,0,8,8"
-                                Padding="12,8"
-                                Command="{Binding RestoreDefaultQuickCommandsCommand}"
-                                Content="恢复默认" />
-                    </WrapPanel>
-                    <TextBlock Margin="0,4,0,0"
-                               Text="{Binding QuickCommandStatusMessage}"
-                               Style="{StaticResource HintTextStyle}"
-                               TextWrapping="Wrap" />
-                </StackPanel>
+                        <!-- 命令输入框 -->
+                        <Border Grid.Row="1"
+                                Padding="14,12"
+                                Background="{DynamicResource OverlaySubtleBrush}"
+                                BorderBrush="{DynamicResource ConsoleBorderBrush}"
+                                BorderThickness="0,1,0,0"
+                                CornerRadius="0,0,16,16">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
+                                <TextBlock Text="❯"
+                                           FontSize="14"
+                                           Foreground="{DynamicResource ConsoleInfoBrush}"
+                                           VerticalAlignment="Center"
+                                           FontFamily="Consolas, Cascadia Mono" />
+
+                                <TextBox x:Name="CommandInputBox"
+                                         Grid.Column="1"
+                                         Margin="10,0"
+                                         Style="{StaticResource ConsoleInputTextBoxStyle}"
+                                         Text="{Binding ConsoleCommandText, UpdateSourceTrigger=PropertyChanged}"
+                                         PreviewKeyDown="OnConsoleCommandPreviewKeyDown" />
+
+                                <Border Grid.Column="2"
+                                        Padding="5,2"
+                                        CornerRadius="4"
+                                        VerticalAlignment="Center"
+                                        Background="{DynamicResource OverlaySubtleBrush}">
+                                    <TextBlock Text="ENTER 发送"
+                                               FontSize="10"
+                                               Foreground="{DynamicResource TextMutedBrush}" />
+                                </Border>
+
+                                <Button Grid.Column="3"
+                                        Margin="8,0,0,0"
+                                        VerticalAlignment="Center"
+                                        x:Name="HistoryButton"
+                                        Click="OnHistoryButtonClick"
+                                        Padding="6"
+                                        Style="{StaticResource QuickCommandExecuteButtonStyle}"
+                                        ToolTip="命令建议">
+                                    <TextBlock Text="&#xE81C;"
+                                               FontFamily="Segoe Fluent Icons"
+                                               FontSize="14"
+                                               Foreground="{DynamicResource TextMutedBrush}" />
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Grid>
             </Border>
+
+            <!-- 右侧边栏 -->
+            <ScrollViewer Grid.Column="2" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <!-- 快捷指令库 -->
+                    <Border Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="快捷指令库"
+                                       Style="{StaticResource CardTitleTextStyle}" />
+                            <TextBlock Margin="0,8,0,0"
+                                       Text="常用运维动作保留在侧边工具区，减少重复输入。"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                            <ItemsControl Margin="0,14,0,0" ItemsSource="{Binding ConsoleQuickCommands}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Border Margin="0,0,0,4"
+                                                Padding="8,8,10,8"
+                                                Background="{DynamicResource SecondaryCardBackgroundBrush}"
+                                                BorderBrush="{DynamicResource CardBorderBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="8"
+                                                Cursor="Hand">
+                                            <Border.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="编辑"
+                                                              Command="{Binding DataContext.EditQuickCommandCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                              CommandParameter="{Binding}" />
+                                                    <MenuItem Header="删除"
+                                                              Command="{Binding DataContext.DeleteQuickCommandCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                              CommandParameter="{Binding}" />
+                                                </ContextMenu>
+                                            </Border.ContextMenu>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+
+                                                <Button Grid.Column="0"
+                                                        HorizontalContentAlignment="Left"
+                                                        VerticalContentAlignment="Center"
+                                                        Padding="0"
+                                                        Command="{Binding DataContext.SendQuickCommandCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding CommandText}"
+                                                        Style="{StaticResource GhostButtonStyle}"
+                                                        ToolTip="{Binding CommandText}">
+                                                    <StackPanel>
+                                                        <TextBlock FontWeight="SemiBold"
+                                                                   FontSize="13"
+                                                                   Foreground="{DynamicResource TextPrimaryBrush}"
+                                                                   Text="{Binding DisplayNameOrCommand}" />
+                                                        <TextBlock Margin="0,4,0,0"
+                                                                   FontFamily="Consolas, Cascadia Mono"
+                                                                   FontSize="11"
+                                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                   Text="{Binding CommandText}"
+                                                                   TextWrapping="Wrap" />
+                                                    </StackPanel>
+                                                </Button>
+
+                                                <Button Grid.Column="1"
+                                                        VerticalAlignment="Center"
+                                                        Command="{Binding DataContext.SendQuickCommandCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                        CommandParameter="{Binding CommandText}"
+                                                        Style="{StaticResource QuickCommandExecuteButtonStyle}"
+                                                        ToolTip="执行此命令">
+                                                    <TextBlock Text="›"
+                                                               FontSize="16"
+                                                               FontWeight="Bold"
+                                                               Foreground="{DynamicResource AccentBrush}" />
+                                                </Button>
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 会话摘要 -->
+                    <Border Margin="0,14,0,0" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="会话摘要"
+                                       Style="{StaticResource CardTitleTextStyle}" />
+                            <TextBlock Margin="0,12,0,0"
+                                       Text="{Binding ConsoleEntriesSummary}"
+                                       FontSize="16"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Margin="0,8,0,0"
+                                       Text="{Binding CurrentConsoleViewSubtitle}"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+
+                    <!-- 帮助提示 -->
+                    <Border Margin="0,14,0,0"
+                            Padding="14"
+                            Background="{DynamicResource AccentSubtleBrush}"
+                            BorderBrush="{DynamicResource AccentBrush}"
+                            BorderThickness="1"
+                            CornerRadius="12">
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="&#xE946;"
+                                       FontFamily="Segoe Fluent Icons"
+                                       FontSize="16"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       VerticalAlignment="Top" />
+                            <TextBlock Grid.Column="1"
+                                       Margin="10,0,0,0"
+                                       FontSize="12"
+                                       Foreground="{DynamicResource TextBodyBrush}"
+                                       TextWrapping="Wrap"
+                                       LineHeight="18">
+                                <Run FontWeight="SemiBold" Text="小提示: " />
+                                <Run Text="使用 Up/Down 方向键翻阅历史命令，按 Enter 即可快速发送。" />
+                            </TextBlock>
+                        </Grid>
+                    </Border>
+
+                    <!-- 命令编辑器 -->
+                    <Border Margin="0,14,0,0" Style="{StaticResource CardBorderStyle}">
+                        <StackPanel>
+                            <TextBlock Text="命令编辑器"
+                                       Style="{StaticResource CardTitleTextStyle}" />
+                            <TextBlock Margin="0,8,0,0"
+                                       Text="名称仅用于展示，占位符在发送前仍按现有逻辑补全。"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                            <TextBlock Margin="0,14,0,4" Text="显示名称" />
+                            <TextBox Text="{Binding QuickCommandNameInput, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Margin="0,12,0,4" Text="服务器命令" />
+                            <TextBox x:Name="QuickCommandTextBox"
+                                     Text="{Binding QuickCommandTextInput, UpdateSourceTrigger=PropertyChanged}" />
+                            <TextBlock Margin="0,12,0,8"
+                                       Text="快速插入"
+                                       Style="{StaticResource HintTextStyle}" />
+                            <WrapPanel>
+                                <Button Margin="0,0,6,6" Click="OnQuickCommandTokenClick" Content="玩家 {player}" Tag="{}{player}" Style="{StaticResource ToolbarButtonStyle}" />
+                                <Button Margin="0,0,6,6" Click="OnQuickCommandTokenClick" Content="目标 {target}" Tag="{}{target}" Style="{StaticResource ToolbarButtonStyle}" />
+                                <Button Margin="0,0,6,6" Click="OnQuickCommandTokenClick" Content="消息 {message}" Tag="{}{message}" Style="{StaticResource ToolbarButtonStyle}" />
+                                <Button Margin="0,0,6,6" Click="OnQuickCommandTokenClick" Content="物品 {item}" Tag="{}{item}" Style="{StaticResource ToolbarButtonStyle}" />
+                                <Button Margin="0,0,6,6" Click="OnQuickCommandTokenClick" Content="数量 {count}" Tag="{}{count}" Style="{StaticResource ToolbarButtonStyle}" />
+                                <Button Margin="0,0,6,6" Click="OnQuickCommandTokenClick" Content="原因 {reason}" Tag="{}{reason}" Style="{StaticResource ToolbarButtonStyle}" />
+                                <Button Margin="0,0,6,6" Click="OnQuickCommandTokenClick" Content="技能 {skill}" Tag="{}{skill}" Style="{StaticResource ToolbarButtonStyle}" />
+                                <Button Margin="0,0,6,6" Click="OnQuickCommandTokenClick" Content="经验 {xp}" Tag="{}{xp}" Style="{StaticResource ToolbarButtonStyle}" />
+                            </WrapPanel>
+                            <WrapPanel Margin="0,14,0,0">
+                                <Button Margin="0,0,8,8"
+                                        Command="{Binding SaveQuickCommandCommand}"
+                                        Content="{Binding QuickCommandSaveButtonText}"
+                                        Style="{StaticResource PrimaryActionButtonStyle}" />
+                                <Button Margin="0,0,8,8"
+                                        Command="{Binding ClearQuickCommandEditorCommand}"
+                                        Content="清空"
+                                        Style="{StaticResource ToolbarButtonStyle}" />
+                                <Button Margin="0,0,8,8"
+                                        Command="{Binding RestoreDefaultQuickCommandsCommand}"
+                                        Content="恢复默认"
+                                        Style="{StaticResource ToolbarButtonStyle}" />
+                            </WrapPanel>
+                            <TextBlock Margin="0,4,0,0"
+                                       Text="{Binding QuickCommandStatusMessage}"
+                                       Style="{StaticResource HintTextStyle}"
+                                       TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
         </Grid>
     </Grid>
 </UserControl>

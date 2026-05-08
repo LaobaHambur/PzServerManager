@@ -1,6 +1,5 @@
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Data;
 using System.Windows.Input;
 using PzServerManager.Core.Models;
 using PzServerManager.App.ViewModels;
@@ -21,6 +20,13 @@ public partial class ConsolePage : UserControl
             return;
         }
 
+        if (e.Key == Key.Enter)
+        {
+            viewModel.SendConsoleCommandCommand.Execute(null);
+            e.Handled = true;
+            return;
+        }
+
         if (e.Key == Key.Up)
         {
             e.Handled = viewModel.TryNavigateConsoleCommandHistory(-1);
@@ -30,10 +36,23 @@ public partial class ConsolePage : UserControl
         if (e.Key == Key.Down)
         {
             e.Handled = viewModel.TryNavigateConsoleCommandHistory(1);
+            return;
+        }
+
+        if (e.Key == Key.Escape)
+        {
+            SuggestionPanel.Visibility = Visibility.Collapsed;
         }
     }
 
-    private void OnQuickCommandTokenClick(object sender, System.Windows.RoutedEventArgs e)
+    private void OnHistoryButtonClick(object sender, RoutedEventArgs e)
+    {
+        SuggestionPanel.Visibility = SuggestionPanel.Visibility == Visibility.Visible
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+    }
+
+    private void OnQuickCommandTokenClick(object sender, RoutedEventArgs e)
     {
         if (sender is not Button { Tag: string token } || string.IsNullOrWhiteSpace(token))
         {
@@ -50,7 +69,7 @@ public partial class ConsolePage : UserControl
         QuickCommandTextBox.GetBindingExpression(TextBox.TextProperty)?.UpdateSource();
     }
 
-    private void OnCopyConsoleLogClick(object sender, System.Windows.RoutedEventArgs e)
+    private void OnCopyConsoleLogClick(object sender, RoutedEventArgs e)
     {
         if (sender is not MenuItem { CommandParameter: ConsoleLogEntry entry })
         {

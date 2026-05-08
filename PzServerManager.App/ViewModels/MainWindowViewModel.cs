@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -39,6 +40,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     private readonly IServerOptionMetadataService _serverOptionMetadataService;
     private readonly IWorkshopModService _workshopModService;
     private readonly IBackupService _backupService;
+    private readonly ISystemResourceMonitorService _systemResourceMonitorService;
+    private readonly IModSortService _modSortService;
+    private readonly IModCategoryService _modCategoryService;
+    private readonly IModPresetService _modPresetService;
     private readonly DispatcherTimer _scheduledBackupTimer = new();
     private readonly DispatcherTimer _runtimeStatusTimer = new();
     private readonly AppSettings _settings;
@@ -53,6 +58,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     private readonly RelayCommand _openServerLogFileCommand;
     private readonly RelayCommand _openServerLogFolderCommand;
     private readonly RelayCommand _clearConsoleDisplayCommand;
+    private readonly RelayCommand _openConsoleWorkspaceCommand;
     private readonly RelayCommand _saveSettingsCommand;
     private readonly RelayCommand _resetSettingsCommand;
     private readonly RelayCommand _browseInstallDirectoryCommand;
@@ -60,6 +66,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     private readonly RelayCommand _reloadServerIniCommand;
     private readonly RelayCommand _saveServerIniCommand;
     private readonly RelayCommand _saveAndReloadServerIniCommand;
+    private readonly RelayCommand _selectLaunchSettingsPanelCommand;
+    private readonly RelayCommand _selectServerIniEditorPanelCommand;
     private readonly RelayCommand _createManualBackupCommand;
     private readonly RelayCommand _restoreBackupCommand;
     private readonly RelayCommand _openBackupRootFolderCommand;
@@ -133,12 +141,16 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     private bool _showOnlyModifiedServerOptions;
     private bool _showOnlyOnlinePlayers;
     private bool _isBackupBusy;
+    private long _cachedBackupSizeBytes;
+    private string _backupSearchText = string.Empty;
+    private bool _isRestoreConfirmed;
     private bool _isScheduledBackupRunning;
     private bool _isPlayerRefreshPending;
     private int _playerRefreshRequestVersion;
     private int _playerRefreshDebounceToken;
     private int _consoleCommandHistoryIndex = -1;
     private bool _isApplyingConsoleCommandHistory;
+    private int _peakOnlinePlayerCount;
     private ServerIniDocument? _serverIniDocument;
     private PlayerItemViewModel? _selectedPlayer;
     private BackupItemViewModel? _selectedBackup;
@@ -146,6 +158,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     private PlayerAccessLevelOption? _selectedPlayerAccessLevel;
     private PlayerSkillOption? _selectedPlayerSkill;
     private int _visiblePlayerCount;
+    private SystemResourceSnapshot _systemResourceSnapshot = SystemResourceSnapshot.Empty;
 
     public MainWindowViewModel(MainWindowViewModelDependencies dependencies)
         : this(
@@ -156,7 +169,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             dependencies.ServerOptionMetadataService,
             dependencies.PlayerDirectoryService,
             dependencies.WorkshopModService,
-            dependencies.BackupService)
+            dependencies.BackupService,
+            dependencies.SystemResourceMonitorService,
+            dependencies.ModSortService,
+            dependencies.ModCategoryService,
+            dependencies.ModPresetService)
     {
     }
 
@@ -168,7 +185,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         IServerOptionMetadataService serverOptionMetadataService,
         IPlayerDirectoryService playerDirectoryService,
         IWorkshopModService workshopModService,
-        IBackupService backupService)
+        IBackupService backupService,
+        ISystemResourceMonitorService systemResourceMonitorService,
+        IModSortService modSortService,
+        IModCategoryService modCategoryService,
+        IModPresetService modPresetService)
     {
         _appSettingsService = appSettingsService;
         _serverLaunchSettingsBuilder = serverLaunchSettingsBuilder;
@@ -177,9 +198,14 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         _serverOptionMetadataService = serverOptionMetadataService;
         _workshopModService = workshopModService;
         _backupService = backupService;
+        _systemResourceMonitorService = systemResourceMonitorService;
+        _modSortService = modSortService;
+        _modCategoryService = modCategoryService;
+        _modPresetService = modPresetService;
 
         _settings = appSettingsService.Load();
         _appSettingsService.Save(_settings);
+        InitializeShellFeature();
         _consoleCommandHistory.AddRange(_settings.ConsoleCommandHistory);
         _backupRetentionCountInput = _settings.BackupRetentionCount.ToString();
         _scheduledBackupIntervalMinutesInput = _settings.ScheduledBackupIntervalMinutes.ToString();
@@ -195,6 +221,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         PlayerCollectionView = CollectionViewSource.GetDefaultView(Players);
         PlayerCollectionView.Filter = FilterPlayer;
         RecentBackups = new ObservableCollection<BackupItemViewModel>();
+        BackupCollectionView = CollectionViewSource.GetDefaultView(RecentBackups);
+        BackupCollectionView.Filter = FilterBackup;
         BackupOperationLogs = new ObservableCollection<BackupOperationLogEntry>();
         PlayerActionLogs = new ObservableCollection<PlayerActionLogEntry>();
         ConsoleLogEntries = new ObservableCollection<ConsoleLogEntry>();
@@ -241,6 +269,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         ConsoleQuickCommands = new ObservableCollection<ConsoleQuickCommand>(_settings.ConsoleQuickCommands);
         AllServerOptions = new ObservableCollection<ServerOptionItemViewModel>();
         VisibleServerOptions = new ObservableCollection<ServerOptionItemViewModel>();
+        InitializeWorkspaceDisplayFeatures();
+        ConsoleLogEntries.CollectionChanged += OnConsoleLogEntriesCollectionChanged;
         InitializeWorkshopFeature();
 
         PrimaryPhaseText = "当前阶段：本地配置、进程接管、实时日志、全量 ini 编辑器";
@@ -258,6 +288,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         _openServerLogFileCommand = new RelayCommand(_ => OpenServerLogFile(), _ => CanOpenServerLogFile);
         _openServerLogFolderCommand = new RelayCommand(_ => OpenServerLogFolder(), _ => CanOpenServerLogFolder);
         _clearConsoleDisplayCommand = new RelayCommand(_ => ClearConsoleDisplay(), _ => CanClearConsoleDisplay);
+        _openConsoleWorkspaceCommand = new RelayCommand(_ => OpenConsoleWorkspace());
         _saveSettingsCommand = new RelayCommand(_ => SaveSettings(), _ => CanSaveSettings);
         _resetSettingsCommand = new RelayCommand(_ => ResetSettings());
         _browseInstallDirectoryCommand = new RelayCommand(_ => BrowseInstallDirectory());
@@ -265,6 +296,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         _reloadServerIniCommand = new RelayCommand(_ => ReloadServerIni());
         _saveServerIniCommand = new RelayCommand(_ => SaveServerIni(), _ => CanSaveServerIni);
         _saveAndReloadServerIniCommand = new RelayCommand(_ => SaveAndReloadServerIni(), _ => CanSaveServerIni && CanReloadServerOptions);
+        _selectLaunchSettingsPanelCommand = new RelayCommand(_ => SelectLaunchSettingsPanel());
+        _selectServerIniEditorPanelCommand = new RelayCommand(_ => SelectServerIniEditorPanel());
         _createManualBackupCommand = new RelayCommand(_ => CreateManualBackup(), _ => CanCreateManualBackup);
         _restoreBackupCommand = new RelayCommand(_ => RestoreSelectedBackup(), _ => CanRestoreSelectedBackup);
         _openBackupRootFolderCommand = new RelayCommand(_ => OpenBackupRootFolder(), _ => CanOpenBackupRootFolder);
@@ -302,6 +335,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         OpenServerLogFileCommand = _openServerLogFileCommand;
         OpenServerLogFolderCommand = _openServerLogFolderCommand;
         ClearConsoleDisplayCommand = _clearConsoleDisplayCommand;
+        OpenConsoleWorkspaceCommand = _openConsoleWorkspaceCommand;
         SaveSettingsCommand = _saveSettingsCommand;
         ResetSettingsCommand = _resetSettingsCommand;
         BrowseInstallDirectoryCommand = _browseInstallDirectoryCommand;
@@ -309,6 +343,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         ReloadServerIniCommand = _reloadServerIniCommand;
         SaveServerIniCommand = _saveServerIniCommand;
         SaveAndReloadServerIniCommand = _saveAndReloadServerIniCommand;
+        SelectLaunchSettingsPanelCommand = _selectLaunchSettingsPanelCommand;
+        SelectServerIniEditorPanelCommand = _selectServerIniEditorPanelCommand;
         CreateManualBackupCommand = _createManualBackupCommand;
         RestoreBackupCommand = _restoreBackupCommand;
         OpenBackupRootFolderCommand = _openBackupRootFolderCommand;
@@ -348,7 +384,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             player.PropertyChanged += OnPlayerItemPropertyChanged;
         }
 
-        Players.CollectionChanged += (_, _) => RefreshPlayerCollectionView();
+        Players.CollectionChanged += OnPlayersCollectionChanged;
 
         LoadSettingsIntoInputs();
         EvaluateSettingsState();
@@ -368,6 +404,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         _runtimeStatusTimer.Tick += OnRuntimeStatusTimerTick;
         _runtimeStatusTimer.Start();
         RaiseWorkshopCommandCanExecuteChanged();
+        RefreshSystemResourceSnapshot();
     }
 
     public string AppTitle { get; }
@@ -396,6 +433,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     public ObservableCollection<BackupItemViewModel> RecentBackups { get; }
 
+    public ICollectionView BackupCollectionView { get; }
+
     public ObservableCollection<ConsoleQuickCommand> ConsoleQuickCommands { get; }
 
     public ObservableCollection<ServerOptionItemViewModel> AllServerOptions { get; }
@@ -417,6 +456,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     public ICommand OpenServerLogFolderCommand { get; }
 
     public ICommand ClearConsoleDisplayCommand { get; }
+
+    public ICommand OpenConsoleWorkspaceCommand { get; }
 
     public ICommand SendQuickCommandCommand { get; }
 
@@ -443,6 +484,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     public ICommand SaveServerIniCommand { get; }
 
     public ICommand SaveAndReloadServerIniCommand { get; }
+
+    public ICommand SelectLaunchSettingsPanelCommand { get; }
+
+    public ICommand SelectServerIniEditorPanelCommand { get; }
 
     public ICommand CreateManualBackupCommand { get; }
 
@@ -495,21 +540,22 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         {
             if (SetProperty(ref _runtimeSnapshot, value))
             {
-                OnPropertyChanged(nameof(StatusText));
-                OnPropertyChanged(nameof(RuntimeDurationText));
-                OnPropertyChanged(nameof(LastStartedAtText));
-                OnPropertyChanged(nameof(LastStoppedAtText));
-                OnPropertyChanged(nameof(LastExitSummaryText));
-                OnPropertyChanged(nameof(BackupSummary));
-                OnPropertyChanged(nameof(CanStartServer));
-                OnPropertyChanged(nameof(CanStopServer));
-                OnPropertyChanged(nameof(CanRestartServer));
-                OnPropertyChanged(nameof(CanSendConsoleCommand));
-                OnPropertyChanged(nameof(CanReloadServerOptions));
-                OnPropertyChanged(nameof(CanManagePlayers));
+                RaiseRuntimeSnapshotProperties();
                 RaiseCommandCanExecuteChanged();
                 RaiseServerIniStateChanged();
                 RaisePlayerCommandCanExecuteChanged();
+            }
+        }
+    }
+
+    public SystemResourceSnapshot SystemResourceSnapshot
+    {
+        get => _systemResourceSnapshot;
+        private set
+        {
+            if (SetProperty(ref _systemResourceSnapshot, value))
+            {
+                RaiseSystemResourceProperties();
             }
         }
     }
@@ -783,6 +829,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             if (SetProperty(ref _selectedBackup, value))
             {
                 OnPropertyChanged(nameof(SelectedBackupSummary));
+                OnPropertyChanged(nameof(SelectedBackupDetails));
+                OnPropertyChanged(nameof(SelectedBackupName));
+                OnPropertyChanged(nameof(CanExecuteRestore));
                 RaiseBackupCommandCanExecuteChanged();
             }
         }
@@ -824,7 +873,7 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
                 }
 
                 OnPropertyChanged(nameof(HasSelectedPlayer));
-                OnPropertyChanged(nameof(SelectedPlayerSummary));
+                RaiseSelectedPlayerDisplayStateChanged();
                 RaisePlayerCommandCanExecuteChanged();
             }
         }
@@ -1096,6 +1145,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         ? $"运行时长：{FormatDuration(DateTime.Now - RuntimeSnapshot.StartedAt.Value)}"
         : "运行时长：未运行";
 
+    public string RuntimeDurationValueText => RuntimeSnapshot.Status is ServerStatus.Starting or ServerStatus.Running &&
+                                              RuntimeSnapshot.StartedAt is not null
+        ? FormatDuration(DateTime.Now - RuntimeSnapshot.StartedAt.Value)
+        : "未运行";
+
     public string LastStartedAtText => RuntimeSnapshot.StartedAt is null
         ? "最后启动：暂无记录"
         : $"最后启动：{RuntimeSnapshot.StartedAt.Value:yyyy-MM-dd HH:mm:ss}";
@@ -1118,6 +1172,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     public string NetworkSummary => $"默认端口：{Profile.DefaultPort} / UDP：{Profile.UdpPort} / 最大人数：{Profile.MaxPlayers}";
 
+    public string DefaultPortText => Profile.DefaultPort.ToString();
+
+    public string UdpPortRangeText => $"{Profile.UdpPort}-{Profile.UdpPort + 10}";
+
     public string ServerBranchText => _serverBranchText;
 
     public string ServerGameVersionText => _serverGameVersionText;
@@ -1132,11 +1190,131 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     public string ServerIniSummary => $"共 {AllServerOptions.Count} 项，当前显示 {VisibleServerOptions.Count} 项，已修改 {AllServerOptions.Count(item => item.IsModified)} 项";
 
+    public string ModifiedServerOptionsSummaryText => $"已修改 {AllServerOptions.Count(item => item.IsModified)} 项";
+
+    public string TotalServerOptionsSummaryText => $"共 {AllServerOptions.Count} 项";
+
     public string PlayerSummary => $"在线 {Players.Count(player => player.IsOnline)} 人 / 已记录 {Players.Count} 人 / 当前显示 {_visiblePlayerCount} 人";
+
+    public string PlayerWorkspaceSummaryText => $"{Players.Count(player => player.IsOnline)} 在线 / {Players.Count} 档案";
+
+    public string PlayerWorkspaceDetailText => _visiblePlayerCount >= Players.Count
+        ? "当前显示全部玩家档案。"
+        : $"筛选后显示 {_visiblePlayerCount} 名玩家。";
+
+    public string OnlinePlayersMetricText => $"{RuntimeSnapshot.OnlinePlayerCount} / {Profile.MaxPlayers}";
+
+    public string OnlinePlayersDetailText => _peakOnlinePlayerCount > 0
+        ? $"历史峰值 {_peakOnlinePlayerCount} 人"
+        : "历史峰值暂无记录";
+
+    public string StorageUsageMetricText => FormatBytes(_cachedBackupSizeBytes);
+
+    public string StorageUsageDetailText => $"{RecentBackups.Count} 个历史备份";
+
+    public string BackupSearchText
+    {
+        get => _backupSearchText;
+        set
+        {
+            if (SetProperty(ref _backupSearchText, value))
+            {
+                BackupCollectionView.Refresh();
+            }
+        }
+    }
+
+    public string SelectedBackupName => SelectedBackup?.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss") ?? "未选择";
+
+    public bool IsRestoreConfirmed
+    {
+        get => _isRestoreConfirmed;
+        set
+        {
+            if (SetProperty(ref _isRestoreConfirmed, value))
+            {
+                OnPropertyChanged(nameof(CanExecuteRestore));
+            }
+        }
+    }
+
+    public bool CanExecuteRestore => IsRestoreConfirmed && !_isBackupBusy && CanRestoreSelectedBackup;
+
+    public string CpuUsagePercentText => !SystemResourceSnapshot.IsAvailable
+        ? "不可用"
+        : SystemResourceSnapshot.HasCpuSample
+            ? $"{SystemResourceSnapshot.CpuUsagePercent:0.#}%"
+            : "等待采样";
+
+    public double CpuUsageBarValue => SystemResourceSnapshot.IsAvailable && SystemResourceSnapshot.HasCpuSample
+        ? SystemResourceSnapshot.CpuUsagePercent
+        : 0d;
+
+    public string MemoryUsagePercentText => !SystemResourceSnapshot.IsAvailable || SystemResourceSnapshot.MemoryTotalBytes <= 0
+        ? "不可用"
+        : $"{SystemResourceSnapshot.MemoryUsagePercent:0.#}%";
+
+    public double MemoryUsageBarValue => SystemResourceSnapshot.IsAvailable
+        ? SystemResourceSnapshot.MemoryUsagePercent
+        : 0d;
+
+    public string MemoryUsageDetailText => !SystemResourceSnapshot.IsAvailable || SystemResourceSnapshot.MemoryTotalBytes <= 0
+        ? HardwarePreviewStatusText
+        : $"{FormatBytes(SystemResourceSnapshot.MemoryUsedBytes)} / {FormatBytes(SystemResourceSnapshot.MemoryTotalBytes)}";
+
+    public string IoUsagePercentText => !SystemResourceSnapshot.IsAvailable
+        ? "不可用"
+        : SystemResourceSnapshot.HasIoSample
+            ? $"{SystemResourceSnapshot.IoUsagePercent:0.#}%"
+            : "等待采样";
+
+    public double IoUsageBarValue => SystemResourceSnapshot.IsAvailable && SystemResourceSnapshot.HasIoSample
+        ? SystemResourceSnapshot.IoUsagePercent
+        : 0d;
+
+    public string IoUsageDetailText => !SystemResourceSnapshot.IsAvailable
+        ? HardwarePreviewStatusText
+        : !SystemResourceSnapshot.HasIoSample
+            ? "正在建立采样基线..."
+            : SystemResourceSnapshot.IoBytesPerSecond <= 0
+                ? "0 B/s"
+                : $"{FormatBytes((long)SystemResourceSnapshot.IoBytesPerSecond)}/s";
+
+    public string HardwarePreviewStatusText => !SystemResourceSnapshot.IsAvailable
+        ? (string.IsNullOrWhiteSpace(SystemResourceSnapshot.FailureReason)
+            ? "服务器未运行，暂无硬件采样。"
+            : SystemResourceSnapshot.FailureReason)
+        : !SystemResourceSnapshot.HasCpuSample || !SystemResourceSnapshot.HasIoSample
+            ? "正在建立硬件采样基线..."
+            : "已连接当前服务器进程，正在实时采样。";
 
     public string SelectedPlayerSummary => SelectedPlayer is null
         ? "尚未选择玩家。"
-        : $"{SelectedPlayer.UserName} | {SelectedPlayer.StatusText} | {SelectedPlayer.AccessLevelText}";
+        : $"{SelectedPlayer.UserName} · {SelectedPlayer.TaglineText}";
+
+    public string SelectedPlayerProfileHintText => SelectedPlayer is null
+        ? "请选择左侧玩家后查看详情、权限和日志。"
+        : $"{SelectedPlayer.StatusDetailText} · {SelectedPlayer.AccountStateText}";
+
+    public string SelectedPlayerAccessMetricText => SelectedPlayer?.AccessLevelText ?? "--";
+
+    public string SelectedPlayerAccessMetricDetailText => SelectedPlayer is null
+        ? "选择玩家后查看权限级别。"
+        : SelectedPlayer.IsBanned
+            ? "该账号当前处于封禁状态。"
+            : "可以直接在下方调整访问级别。";
+
+    public string SelectedPlayerLastSeenMetricText => SelectedPlayer?.RelativeLastSeenText ?? "--";
+
+    public string SelectedPlayerLastSeenMetricDetailText => SelectedPlayer is null
+        ? "选择玩家后查看最近活动。"
+        : SelectedPlayer.LastSeenText;
+
+    public string SelectedPlayerSourceText => SelectedPlayer?.DataSourceText ?? "未选择玩家";
+
+    public string SelectedPlayerAccountStateText => SelectedPlayer?.AccountStateText ?? "未选择玩家";
+
+    public string SelectedPlayerDetailNoteText => SelectedPlayer?.DetailNoteText ?? "请选择玩家后查看备注与档案说明。";
 
     public string PlayerActionSummary => PlayerActionLogs.Count == 0
         ? "暂无玩家操作回显。"
@@ -1170,18 +1348,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         }
         catch (Exception ex)
         {
-            RuntimeSnapshot = new ServerRuntimeSnapshot
+            RuntimeSnapshot = CloneRuntimeSnapshot(snapshot =>
             {
-                Status = ServerStatus.Error,
-                ControlMode = RuntimeSnapshot.ControlMode,
-                OnlinePlayerCount = RuntimeSnapshot.OnlinePlayerCount,
-                LastBackupAt = RuntimeSnapshot.LastBackupAt,
-                LastErrorSummary = ex.Message,
-                StartedAt = RuntimeSnapshot.StartedAt,
-                StoppedAt = RuntimeSnapshot.StoppedAt,
-                LastExitedAt = RuntimeSnapshot.LastExitedAt,
-                LastExitCode = RuntimeSnapshot.LastExitCode
-            };
+                snapshot.Status = ServerStatus.Error;
+                snapshot.LastErrorSummary = ex.Message;
+            });
 
             AppendConsoleLine($"ERROR: 启动失败：{ex.Message}");
         }
@@ -1218,1249 +1389,14 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         _ = _serverProcessService.SendCommandAsync("save");
     }
 
-    private void RefreshPlayers()
-    {
-        if (!CanManagePlayers)
-        {
-            PlayerStatusMessage = "服务器未运行，无法刷新在线玩家。";
-            AppendPlayerActionLog("警告", "玩家列表", "服务器未运行，无法刷新在线玩家。");
-            return;
-        }
-
-        SendConsoleCommand("players");
-        PlayerStatusMessage = "正在刷新在线玩家列表...";
-        AppendPlayerActionLog("信息", "玩家列表", "已发送 players 命令，等待服务器返回在线玩家。");
-    }
-
-    private void ApplySelectedPlayerAccessLevel()
-    {
-        if (SelectedPlayer is null || SelectedPlayerAccessLevel is null)
-        {
-            PlayerStatusMessage = "请先选择玩家和目标权限。";
-            return;
-        }
-
-        var command = $"setaccesslevel {QuoteArgument(SelectedPlayer.UserName)} {QuoteArgument(SelectedPlayerAccessLevel.CommandValue)}";
-        _ = _serverProcessService.SendCommandAsync(command);
-
-        SelectedPlayer.AccessLevel = SelectedPlayerAccessLevel.Level;
-        PlayerStatusMessage = $"已向服务器发送提权命令：{SelectedPlayer.UserName} -> {SelectedPlayerAccessLevel.DisplayName}";
-        OnPropertyChanged(nameof(SelectedPlayerSummary));
-        AppendPlayerActionLog("信息", "权限", $"{SelectedPlayer.UserName} -> {SelectedPlayerAccessLevel.DisplayName}");
-        AppendConsoleLine($"INFO: 已发送玩家提权命令，目标玩家：{SelectedPlayer.UserName}，权限：{SelectedPlayerAccessLevel.DisplayName}");
-    }
-
-    private void GiveItemToSelectedPlayer()
-    {
-        if (SelectedPlayer is null)
-        {
-            PlayerStatusMessage = "请先选择一个玩家。";
-            return;
-        }
-
-        var itemScript = PlayerItemScript.Trim();
-        if (string.IsNullOrWhiteSpace(itemScript))
-        {
-            PlayerStatusMessage = "请输入要发放的物资脚本名，例如 Base.Axe。";
-            return;
-        }
-
-        if (!int.TryParse(PlayerItemCountInput.Trim(), out var count) || count <= 0)
-        {
-            PlayerStatusMessage = "物资数量必须是大于 0 的整数。";
-            return;
-        }
-
-        var command = $"additem {QuoteArgument(SelectedPlayer.UserName)} {itemScript} {count}";
-        _ = _serverProcessService.SendCommandAsync(command);
-
-        PlayerStatusMessage = $"已向玩家 {SelectedPlayer.UserName} 发放物资：{itemScript} x{count}";
-        AppendPlayerActionLog("信息", "物资", $"{SelectedPlayer.UserName} <- {itemScript} x{count}");
-        AppendConsoleLine($"INFO: 已发送发物资命令，目标玩家：{SelectedPlayer.UserName}，物资：{itemScript}，数量：{count}");
-    }
-
-    private void GiveXpToSelectedPlayer()
-    {
-        if (SelectedPlayer is null)
-        {
-            PlayerStatusMessage = "请先选择一个玩家。";
-            return;
-        }
-
-        if (SelectedPlayerSkill is null)
-        {
-            PlayerStatusMessage = "请选择要发放经验的技能。";
-            return;
-        }
-
-        if (!int.TryParse(PlayerXpAmountInput.Trim(), out var xpAmount) || xpAmount <= 0)
-        {
-            PlayerStatusMessage = "经验值必须是大于 0 的整数。";
-            return;
-        }
-
-        var command = $"addxp {QuoteArgument(SelectedPlayer.UserName)} {SelectedPlayerSkill.CommandName}={xpAmount}";
-        _ = _serverProcessService.SendCommandAsync(command);
-
-        PlayerStatusMessage = $"已向玩家 {SelectedPlayer.UserName} 发放技能经验：{SelectedPlayerSkill.DisplayName} +{xpAmount}";
-        AppendPlayerActionLog("信息", "经验", $"{SelectedPlayer.UserName} <- {SelectedPlayerSkill.DisplayName} +{xpAmount}");
-        AppendConsoleLine($"INFO: 已发送技能经验命令，目标玩家：{SelectedPlayer.UserName}，技能：{SelectedPlayerSkill.CommandName}，经验：{xpAmount}");
-    }
-
-    private void KickSelectedPlayer()
-    {
-        if (SelectedPlayer is null)
-        {
-            PlayerStatusMessage = "请先选择一个玩家。";
-            return;
-        }
-
-        var message = string.IsNullOrWhiteSpace(PlayerKickReasonInput)
-            ? $"确认要踢出玩家 {SelectedPlayer.UserName} 吗？"
-            : $"确认要踢出玩家 {SelectedPlayer.UserName} 吗？\n原因：{PlayerKickReasonInput.Trim()}";
-
-        if (!ConfirmAction("踢出玩家", message))
-        {
-            return;
-        }
-
-        var command = BuildKickCommand(SelectedPlayer.UserName, PlayerKickReasonInput);
-        _ = _serverProcessService.SendCommandAsync(command);
-
-        PlayerStatusMessage = $"已发送踢出命令：{SelectedPlayer.UserName}";
-        AppendPlayerActionLog("警告", "踢出", BuildPlayerActionSummary(SelectedPlayer.UserName, PlayerKickReasonInput));
-        AppendConsoleLine($"INFO: 已发送踢出命令，目标玩家：{SelectedPlayer.UserName}");
-    }
-
-    private void BanSelectedPlayer()
-    {
-        if (SelectedPlayer is null)
-        {
-            PlayerStatusMessage = "请先选择一个玩家。";
-            return;
-        }
-
-        var message = string.IsNullOrWhiteSpace(PlayerBanReasonInput)
-            ? $"确认要封禁玩家 {SelectedPlayer.UserName} 吗？"
-            : $"确认要封禁玩家 {SelectedPlayer.UserName} 吗？\n原因：{PlayerBanReasonInput.Trim()}";
-
-        if (!ConfirmAction("封禁玩家", message))
-        {
-            return;
-        }
-
-        var command = BuildBanCommand(SelectedPlayer.UserName, PlayerBanReasonInput);
-        _ = _serverProcessService.SendCommandAsync(command);
-
-        PlayerStatusMessage = $"已发送封禁命令：{SelectedPlayer.UserName}";
-        AppendPlayerActionLog("警告", "封禁", BuildPlayerActionSummary(SelectedPlayer.UserName, PlayerBanReasonInput));
-        AppendConsoleLine($"INFO: 已发送封禁命令，目标玩家：{SelectedPlayer.UserName}");
-    }
-
-    private void ApplyPlayerXpPreset(object? parameter)
-    {
-        if (parameter is null)
-        {
-            return;
-        }
-
-        var presetText = parameter.ToString();
-        if (string.IsNullOrWhiteSpace(presetText))
-        {
-            return;
-        }
-
-        PlayerXpAmountInput = presetText;
-    }
-
-    private void KickPlayerCommandExecute(object? parameter)
-    {
-        var player = ResolveTargetPlayer(parameter);
-        if (player is null)
-        {
-            PlayerStatusMessage = "请先选择一个玩家。";
-            return;
-        }
-
-        SelectedPlayer = player;
-        KickSelectedPlayer();
-    }
-
-    private void BanPlayerCommandExecute(object? parameter)
-    {
-        var player = ResolveTargetPlayer(parameter);
-        if (player is null)
-        {
-            PlayerStatusMessage = "请先选择一个玩家。";
-            return;
-        }
-
-        SelectedPlayer = player;
-        BanSelectedPlayer();
-    }
-
-    private void FillPlayerNameIntoConsole(object? parameter)
-    {
-        var player = ResolveTargetPlayer(parameter);
-        if (player is null)
-        {
-            return;
-        }
-
-        ConsoleCommandText = QuoteArgument(player.UserName);
-        PlayerStatusMessage = $"已将玩家名填充到控制台命令输入框：{player.UserName}";
-    }
-
-    private void SetPlayerAccessLevel(object? parameter, PlayerAccessLevel accessLevel)
-    {
-        var player = ResolveTargetPlayer(parameter);
-        if (player is null)
-        {
-            return;
-        }
-
-        var option = PlayerAccessLevelOptions.FirstOrDefault(item => item.Level == accessLevel);
-        if (option is null)
-        {
-            return;
-        }
-
-        SelectedPlayer = player;
-        SelectedPlayerAccessLevel = option;
-        ApplySelectedPlayerAccessLevel();
-    }
-
-    private void TeleportToPlayer(object? parameter)
-    {
-        var player = ResolveTargetPlayer(parameter);
-        if (player is null)
-        {
-            PlayerStatusMessage = "请先选择一个玩家。";
-            return;
-        }
-
-        SelectedPlayer = player;
-        var command = $"teleport {QuoteArgument(player.UserName)}";
-        _ = _serverProcessService.SendCommandAsync(command);
-
-        PlayerStatusMessage = $"已发送传送到玩家命令：{player.UserName}";
-        AppendPlayerActionLog("信息", "传送", $"传送到玩家：{player.UserName}");
-        AppendConsoleLine($"INFO: 已发送传送命令，目标玩家：{player.UserName}");
-    }
-
-    private void TeleportSelectedPlayerToTarget()
-    {
-        if (SelectedPlayer is null)
-        {
-            PlayerStatusMessage = "请先选择一个玩家。";
-            return;
-        }
-
-        var targetPlayer = Players.FirstOrDefault(player =>
-            player.IsOnline &&
-            !player.UserName.Equals(SelectedPlayer.UserName, StringComparison.OrdinalIgnoreCase));
-        if (targetPlayer is null)
-        {
-            PlayerStatusMessage = "没有可作为目标的其他在线玩家。";
-            return;
-        }
-
-        var command = $"teleport {QuoteArgument(SelectedPlayer.UserName)} {QuoteArgument(targetPlayer.UserName)}";
-        _ = _serverProcessService.SendCommandAsync(command);
-
-        PlayerStatusMessage = $"已发送传送玩家命令：{SelectedPlayer.UserName} -> {targetPlayer.UserName}";
-        AppendPlayerActionLog("信息", "传送", $"{SelectedPlayer.UserName} -> {targetPlayer.UserName}");
-        AppendConsoleLine($"INFO: 已发送传送玩家命令：{SelectedPlayer.UserName} -> {targetPlayer.UserName}");
-    }
-
-    private void VoiceBanPlayer(object? parameter, bool isBanned)
-    {
-        var player = ResolveTargetPlayer(parameter);
-        if (player is null)
-        {
-            PlayerStatusMessage = "请先选择一个玩家。";
-            return;
-        }
-
-        SelectedPlayer = player;
-        var command = $"voiceban {QuoteArgument(player.UserName)} {(isBanned ? "-true" : "-false")}";
-        _ = _serverProcessService.SendCommandAsync(command);
-
-        var actionText = isBanned ? "语音封禁" : "解除语音封禁";
-        PlayerStatusMessage = $"已发送{actionText}命令：{player.UserName}";
-        AppendPlayerActionLog("警告", "语音", $"{actionText}：{player.UserName}");
-        AppendConsoleLine($"INFO: 已发送{actionText}命令，目标玩家：{player.UserName}");
-    }
-
-    private void SendQuickCommand(object? parameter)
-    {
-        if (parameter is not string command || string.IsNullOrWhiteSpace(command))
-        {
-            return;
-        }
-
-        var resolvedCommand = ResolveQuickCommandTemplate(command.Trim());
-        if (string.IsNullOrWhiteSpace(resolvedCommand))
-        {
-            return;
-        }
-
-        SendConsoleCommand(resolvedCommand);
-    }
-
-    private string? ResolveQuickCommandTemplate(string command)
-    {
-        var parameterNames = QuickCommandParameterRegex
-            .Matches(command)
-            .Select(match => match.Groups["name"].Value)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        if (parameterNames.Count == 0)
-        {
-            return command;
-        }
-
-        var suggestedValues = BuildQuickCommandParameterSuggestions(parameterNames);
-        var defaultValues = BuildQuickCommandParameterDefaults(parameterNames, suggestedValues);
-        var dialog = new QuickCommandParameterDialog(command, parameterNames, suggestedValues, defaultValues)
-        {
-            Owner = Application.Current.MainWindow
-        };
-
-        if (dialog.ShowDialog() != true)
-        {
-            return null;
-        }
-
-        var values = dialog.Values;
-        return QuickCommandParameterRegex.Replace(command, match =>
-        {
-            var parameterName = match.Groups["name"].Value;
-            return values.TryGetValue(parameterName, out var value)
-                ? value
-            : match.Value;
-        });
-    }
-
-    private IReadOnlyDictionary<string, IReadOnlyList<string>> BuildQuickCommandParameterSuggestions(IEnumerable<string> parameterNames)
-    {
-        var onlinePlayerNames = Players
-            .Where(player => player.IsOnline)
-            .Select(player => player.UserName)
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .OrderBy(playerName => playerName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
-        var suggestions = new Dictionary<string, IReadOnlyList<string>>(StringComparer.OrdinalIgnoreCase);
-
-        foreach (var parameterName in parameterNames)
-        {
-            if (IsPlayerParameter(parameterName))
-            {
-                suggestions[parameterName] = onlinePlayerNames;
-            }
-        }
-
-        return suggestions;
-    }
-
-    private IReadOnlyDictionary<string, string> BuildQuickCommandParameterDefaults(
-        IEnumerable<string> parameterNames,
-        IReadOnlyDictionary<string, IReadOnlyList<string>> suggestedValues)
-    {
-        var defaults = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var parameterName in parameterNames)
-        {
-            if (!suggestedValues.TryGetValue(parameterName, out var values) || values.Count == 0)
-            {
-                continue;
-            }
-
-            if (parameterName.Equals("target", StringComparison.OrdinalIgnoreCase))
-            {
-                var targetName = SelectedPlayer is null
-                    ? values.First()
-                    : values.FirstOrDefault(value => !value.Equals(SelectedPlayer.UserName, StringComparison.OrdinalIgnoreCase));
-                defaults[parameterName] = targetName ?? values.First();
-                continue;
-            }
-
-            if (SelectedPlayer is not null &&
-                values.Any(value => value.Equals(SelectedPlayer.UserName, StringComparison.OrdinalIgnoreCase)))
-            {
-                defaults[parameterName] = SelectedPlayer.UserName;
-            }
-            else
-            {
-                defaults[parameterName] = values.First();
-            }
-        }
-
-        return defaults;
-    }
-
-    private static bool IsPlayerParameter(string parameterName)
-    {
-        return parameterName.Equals("player", StringComparison.OrdinalIgnoreCase) ||
-               parameterName.Equals("target", StringComparison.OrdinalIgnoreCase) ||
-               parameterName.Equals("user", StringComparison.OrdinalIgnoreCase) ||
-               parameterName.Equals("username", StringComparison.OrdinalIgnoreCase);
-    }
-
-    private void SendConsoleCommand(object? parameter)
-    {
-        var command = parameter as string;
-        if (string.IsNullOrWhiteSpace(command))
-        {
-            command = ConsoleCommandText;
-        }
-
-        if (string.IsNullOrWhiteSpace(command))
-        {
-            return;
-        }
-
-        var trimmedCommand = command.Trim();
-        RecordConsoleCommandHistory(trimmedCommand);
-
-        if (trimmedCommand.Equals("players", StringComparison.OrdinalIgnoreCase))
-        {
-            BeginPlayerRefreshCapture();
-        }
-
-        _ = _serverProcessService.SendCommandAsync(trimmedCommand);
-
-        if (parameter is null)
-        {
-            ConsoleCommandText = string.Empty;
-        }
-    }
-
-    private void RecordConsoleCommandHistory(string command)
-    {
-        if (string.IsNullOrWhiteSpace(command))
-        {
-            return;
-        }
-
-        var trimmedCommand = command.Trim();
-        if (_consoleCommandHistory.Count > 0 &&
-            string.Equals(_consoleCommandHistory[^1], trimmedCommand, StringComparison.Ordinal))
-        {
-            ResetConsoleCommandHistoryNavigation();
-            return;
-        }
-
-        _consoleCommandHistory.RemoveAll(item => string.Equals(item, trimmedCommand, StringComparison.Ordinal));
-        _consoleCommandHistory.Add(trimmedCommand);
-
-        var limit = _settings.ConsoleCommandHistoryLimit <= 0
-            ? 50
-            : _settings.ConsoleCommandHistoryLimit;
-        while (_consoleCommandHistory.Count > limit)
-        {
-            _consoleCommandHistory.RemoveAt(0);
-        }
-
-        _settings.ConsoleCommandHistory = [.. _consoleCommandHistory];
-        _settings.ConsoleCommandHistoryLimit = limit;
-        _appSettingsService.Save(_settings);
-        ResetConsoleCommandHistoryNavigation();
-    }
-
-    private void ApplyConsoleCommandHistoryText(string command)
-    {
-        _isApplyingConsoleCommandHistory = true;
-        try
-        {
-            ConsoleCommandText = command;
-        }
-        finally
-        {
-            _isApplyingConsoleCommandHistory = false;
-        }
-    }
-
-    private void ResetConsoleCommandHistoryNavigation()
-    {
-        _consoleCommandHistoryIndex = -1;
-        _consoleCommandDraft = string.Empty;
-    }
-
-    private void SaveQuickCommand()
-    {
-        var commandText = QuickCommandTextInput.Trim();
-        if (string.IsNullOrWhiteSpace(commandText))
-        {
-            return;
-        }
-
-        var quickCommand = new ConsoleQuickCommand
-        {
-            DisplayName = QuickCommandNameInput.Trim(),
-            CommandText = commandText
-        };
-
-        if (_editingQuickCommand is null)
-        {
-            ConsoleQuickCommands.Add(quickCommand);
-            QuickCommandStatusMessage = $"已新增快捷命令：{quickCommand.DisplayText}";
-        }
-        else
-        {
-            var index = ConsoleQuickCommands.IndexOf(_editingQuickCommand);
-            if (index >= 0)
-            {
-                ConsoleQuickCommands[index] = quickCommand;
-                QuickCommandStatusMessage = $"已保存快捷命令：{quickCommand.DisplayText}";
-            }
-            else
-            {
-                ConsoleQuickCommands.Add(quickCommand);
-                QuickCommandStatusMessage = $"原命令不存在，已按新增保存：{quickCommand.DisplayText}";
-            }
-        }
-
-        PersistQuickCommands();
-        ClearQuickCommandEditor(clearStatus: false);
-    }
-
-    private void EditQuickCommand(object? parameter)
-    {
-        if (parameter is not ConsoleQuickCommand quickCommand)
-        {
-            return;
-        }
-
-        _editingQuickCommand = quickCommand;
-        QuickCommandNameInput = quickCommand.DisplayName;
-        QuickCommandTextInput = quickCommand.CommandText;
-        QuickCommandStatusMessage = $"正在编辑快捷命令：{quickCommand.DisplayText}";
-        OnPropertyChanged(nameof(QuickCommandSaveButtonText));
-    }
-
-    private void DeleteQuickCommand(object? parameter)
-    {
-        if (parameter is not ConsoleQuickCommand quickCommand)
-        {
-            return;
-        }
-
-        if (!ConfirmAction("删除快捷命令", $"确定要删除快捷命令“{quickCommand.DisplayText}”吗？\n\n该操作会立即保存到本地配置。"))
-        {
-            return;
-        }
-
-        var removed = ConsoleQuickCommands.Remove(quickCommand);
-        if (!removed)
-        {
-            return;
-        }
-
-        if (ReferenceEquals(_editingQuickCommand, quickCommand))
-        {
-            ClearQuickCommandEditor(clearStatus: false);
-        }
-
-        PersistQuickCommands();
-        QuickCommandStatusMessage = $"已删除快捷命令：{quickCommand.DisplayText}";
-    }
-
-    private void ClearQuickCommandEditor(bool clearStatus = true)
-    {
-        _editingQuickCommand = null;
-        QuickCommandNameInput = string.Empty;
-        QuickCommandTextInput = string.Empty;
-        if (clearStatus)
-        {
-            QuickCommandStatusMessage = "可以新增或编辑控制台快捷命令。";
-        }
-
-        OnPropertyChanged(nameof(QuickCommandSaveButtonText));
-    }
-
-    private void RestoreDefaultQuickCommands()
-    {
-        ConsoleQuickCommands.Clear();
-        foreach (var quickCommand in ConsoleQuickCommandDefaults.Create())
-        {
-            ConsoleQuickCommands.Add(quickCommand);
-        }
-
-        PersistQuickCommands();
-        ClearQuickCommandEditor(clearStatus: false);
-        QuickCommandStatusMessage = "已恢复默认快捷命令。";
-    }
-
-    private void PersistQuickCommands()
-    {
-        _settings.ConsoleQuickCommands = ConsoleQuickCommands.ToList();
-        _appSettingsService.Save(_settings);
-    }
-
-    private void SaveSettings()
-    {
-        if (!TryCreateProfileFromInputs(out var profile, out var errorMessage))
-        {
-            ValidationSummary = errorMessage;
-            SettingsStatusMessage = "保存失败，请先修正配置页中的参数。";
-            RaiseSettingsCommandCanExecuteChanged();
-            return;
-        }
-
-        Profile.ServerName = profile.ServerName;
-        Profile.InstallDirectory = profile.InstallDirectory;
-        Profile.CacheDirectory = profile.CacheDirectory;
-        Profile.MinMemoryMb = profile.MinMemoryMb;
-        Profile.MaxMemoryMb = profile.MaxMemoryMb;
-        Profile.DefaultPort = profile.DefaultPort;
-        Profile.UdpPort = profile.UdpPort;
-        Profile.MaxPlayers = profile.MaxPlayers;
-
-        _settings.ServerProfile = Profile;
-        _appSettingsService.Save(_settings);
-
-        SettingsStatusMessage = "本地启动配置已保存。";
-        ValidationSummary = string.Empty;
-        RefreshLaunchPreviewFromProfile(profile);
-        RefreshServerVersionMetadata();
-        RaiseProfileChanged();
-        ReloadServerIni();
-        RaiseSettingsCommandCanExecuteChanged();
-        AppendConsoleLine("INFO: 本地启动配置已更新。");
-    }
-
-    private void ResetSettings()
-    {
-        LoadSettingsIntoInputs();
-        EvaluateSettingsState();
-        SettingsStatusMessage = "已恢复为上次保存的启动配置。";
-    }
-
-    private void BrowseInstallDirectory()
-    {
-        var selectedPath = SelectFolder("请选择 Project Zomboid Dedicated Server 安装目录", InstallDirectoryInput);
-        if (string.IsNullOrWhiteSpace(selectedPath))
-        {
-            return;
-        }
-
-        InstallDirectoryInput = selectedPath;
-        SettingsStatusMessage = "已更新服务器安装目录，请确认预览和校验结果。";
-    }
-
-    private void BrowseCacheDirectory()
-    {
-        var selectedPath = SelectFolder("请选择服务器缓存目录", CacheDirectoryInput);
-        if (string.IsNullOrWhiteSpace(selectedPath))
-        {
-            return;
-        }
-
-        CacheDirectoryInput = selectedPath;
-        SettingsStatusMessage = "已更新服务器缓存目录，请确认预览和校验结果。";
-    }
-
-    private static string? SelectFolder(string description, string currentPath)
-    {
-        var dialog = new Microsoft.Win32.OpenFolderDialog
-        {
-            Title = description
-        };
-
-        if (!string.IsNullOrWhiteSpace(currentPath) && Directory.Exists(currentPath))
-        {
-            dialog.InitialDirectory = currentPath.Trim();
-        }
-
-        var result = dialog.ShowDialog();
-        return result == true
-            ? dialog.FolderName
-            : null;
-    }
-
-    private void ReloadServerIni()
-    {
-        try
-        {
-            UnsubscribeServerOptionEvents();
-
-            var iniPath = ResolveServerIniPath(Profile);
-            ServerIniFilePath = iniPath;
-            _serverIniDocument = _serverIniService.Load(iniPath);
-
-            AllServerOptions.Clear();
-            foreach (var option in _serverIniDocument.Options)
-            {
-                var metadata = _serverOptionMetadataService.GetMetadata(option);
-                var item = new ServerOptionItemViewModel(option, metadata);
-                item.PropertyChanged += OnServerOptionItemPropertyChanged;
-                AllServerOptions.Add(item);
-            }
-
-            ApplyServerIniFilter();
-            ServerIniStatusMessage = "服务器 ini 已加载，可以直接搜索和编辑全部字段。";
-            ReloadWorkshopManager();
-        }
-        catch (Exception ex)
-        {
-            AllServerOptions.Clear();
-            VisibleServerOptions.Clear();
-            ServerIniStatusMessage = $"加载服务器 ini 失败：{ex.Message}";
-            WorkshopStatusMessage = "服务器 ini 加载失败，Mod 管理页暂时不可用。";
-        }
-
-        RaiseServerIniStateChanged();
-    }
-
-    private void SaveServerIni()
-    {
-        if (_serverIniDocument is null)
-        {
-            ServerIniStatusMessage = "当前没有可保存的 ini 文档。";
-            return;
-        }
-
-        try
-        {
-            _serverIniService.Save(_serverIniDocument);
-            foreach (var item in AllServerOptions)
-            {
-                item.MarkSaved();
-            }
-
-            ServerIniStatusMessage = "servertest.ini 已保存。修改是否立即生效取决于具体配置，必要时请重启或执行 reloadoptions。";
-            RaiseServerIniStateChanged();
-            AppendConsoleLine("INFO: 服务器 ini 配置已保存。");
-        }
-        catch (Exception ex)
-        {
-            ServerIniStatusMessage = $"保存服务器 ini 失败：{ex.Message}";
-        }
-    }
-
-    private void SaveAndReloadServerIni()
-    {
-        if (!CanReloadServerOptions)
-        {
-            ServerIniStatusMessage = "服务器未运行，无法执行 reloadoptions。";
-            return;
-        }
-
-        SaveServerIni();
-
-        if (!CanReloadServerOptions || CanSaveServerIni)
-        {
-            return;
-        }
-
-        _ = _serverProcessService.SendCommandAsync("reloadoptions");
-        ServerIniStatusMessage = "servertest.ini 已保存，并已向服务器发送 reloadoptions。";
-        AppendConsoleLine("INFO: 已发送 reloadoptions 以应用服务器配置。");
-    }
-
-    private void CreateManualBackup()
-    {
-        _ = CreateManualBackupAsync();
-    }
-
-    private async Task CreateManualBackupAsync()
-    {
-        try
-        {
-            _isBackupBusy = true;
-            RaiseBackupCommandCanExecuteChanged();
-
-            var note = string.IsNullOrWhiteSpace(ManualBackupNoteInput)
-                ? "手动创建备份"
-                : ManualBackupNoteInput.Trim();
-
-            BackupStatusMessage = "正在创建手动备份...";
-            if (!await PrepareBackupSaveAsync("手动备份"))
-            {
-                return;
-            }
-
-            BackupProgressMessage = "正在复制服务器配置与世界存档...";
-            var result = await _backupService.CreateBackupAsync(Profile, BackupType.Manual, note);
-
-            foreach (var log in result.Logs)
-            {
-                AppendBackupLog(log);
-            }
-
-            await ApplyBackupRetentionPolicyAsync(result.Record.DirectoryPath);
-            RefreshBackupList();
-            SelectedBackup = RecentBackups.FirstOrDefault(item => item.Record.Name == result.Record.Name) ?? RecentBackups.FirstOrDefault();
-            BackupStatusMessage = $"备份创建完成：{result.Record.Name}";
-            RuntimeSnapshot = new ServerRuntimeSnapshot
-            {
-                Status = RuntimeSnapshot.Status,
-                ControlMode = RuntimeSnapshot.ControlMode,
-                OnlinePlayerCount = RuntimeSnapshot.OnlinePlayerCount,
-                LastErrorSummary = RuntimeSnapshot.LastErrorSummary,
-                LastBackupAt = result.Record.CreatedAt,
-                StartedAt = RuntimeSnapshot.StartedAt,
-                StoppedAt = RuntimeSnapshot.StoppedAt,
-                LastExitedAt = RuntimeSnapshot.LastExitedAt,
-                LastExitCode = RuntimeSnapshot.LastExitCode
-            };
-
-            ManualBackupNoteInput = string.Empty;
-            BackupProgressMessage = "手动备份已完成。";
-            AppendConsoleLine($"INFO: 已创建手动备份：{result.Record.Name}");
-        }
-        catch (Exception ex)
-        {
-            BackupStatusMessage = $"创建备份失败：{ex.Message}";
-            BackupProgressMessage = "手动备份失败。";
-            AppendBackupLog("错误", "备份", BackupStatusMessage);
-        }
-        finally
-        {
-            _isBackupBusy = false;
-            RaiseBackupCommandCanExecuteChanged();
-        }
-    }
-
-    private void RestoreSelectedBackup()
-    {
-        _ = RestoreSelectedBackupAsync();
-    }
-
-    private async Task RestoreSelectedBackupAsync()
-    {
-        if (SelectedBackup is null)
-        {
-            BackupStatusMessage = "请先选择一个备份。";
-            return;
-        }
-
-        if (!CanRestoreSelectedBackup)
-        {
-            BackupStatusMessage = "当前状态不允许回档。请先停止服务器。";
-            return;
-        }
-
-        var selectedInspection = _backupService.InspectBackups(Profile)
-            .FirstOrDefault(inspection => inspection.Record.DirectoryPath.Equals(SelectedBackup.DirectoryPath, StringComparison.OrdinalIgnoreCase));
-        if (selectedInspection is null || !selectedInspection.Validation.CanRestore)
-        {
-            BackupStatusMessage = "当前备份校验未通过，无法回档。";
-            BackupProgressMessage = selectedInspection?.Validation.Detail ?? "未找到目标备份目录。";
-            RefreshBackupList();
-            return;
-        }
-
-        var selectedRecord = selectedInspection.Record;
-        var message = $"确认回档到备份 {SelectedBackup.Name} 吗？\n回档前会自动创建安全备份，并覆盖当前世界数据。";
-        if (!ConfirmAction("确认回档", message))
-        {
-            return;
-        }
-
-        try
-        {
-            _isBackupBusy = true;
-            RaiseBackupCommandCanExecuteChanged();
-
-            BackupStatusMessage = $"正在回档到：{SelectedBackup.Name}";
-            BackupProgressMessage = "正在执行安全校验并准备恢复数据...";
-            var logs = await _backupService.RestoreBackupAsync(Profile, selectedRecord, _settings.BackupBeforeRestore);
-
-            foreach (var log in logs)
-            {
-                AppendBackupLog(log);
-            }
-
-            await ApplyBackupRetentionPolicyAsync(selectedRecord.DirectoryPath);
-            RefreshBackupList();
-            BackupStatusMessage = $"回档完成：{SelectedBackup.Name}";
-            RuntimeSnapshot = new ServerRuntimeSnapshot
-            {
-                Status = RuntimeSnapshot.Status,
-                ControlMode = RuntimeSnapshot.ControlMode,
-                OnlinePlayerCount = RuntimeSnapshot.OnlinePlayerCount,
-                LastErrorSummary = RuntimeSnapshot.LastErrorSummary,
-                LastBackupAt = DateTime.Now,
-                StartedAt = RuntimeSnapshot.StartedAt,
-                StoppedAt = RuntimeSnapshot.StoppedAt,
-                LastExitedAt = RuntimeSnapshot.LastExitedAt,
-                LastExitCode = RuntimeSnapshot.LastExitCode
-            };
-
-            BackupProgressMessage = "回档数据恢复完成。";
-            AppendConsoleLine($"INFO: 已完成回档：{SelectedBackup.Name}");
-
-            if (StartServerAfterRestore)
-            {
-                BackupProgressMessage = "回档完成，正在自动启动服务器...";
-                AppendBackupLog("信息", "回档", "回档完成，已开始自动启动服务器。");
-                await StartServerAsync();
-                BackupProgressMessage = "回档完成，已执行自动启动流程。";
-            }
-        }
-        catch (Exception ex)
-        {
-            BackupStatusMessage = $"回档失败：{ex.Message}";
-            BackupProgressMessage = "回档失败。";
-            AppendBackupLog("错误", "回档", BackupStatusMessage);
-        }
-        finally
-        {
-            _isBackupBusy = false;
-            RaiseBackupCommandCanExecuteChanged();
-        }
-    }
-
-    private async Task ApplyBackupRetentionPolicyAsync(string keepDirectoryPath)
-    {
-        if (!TryGetBackupRetentionCount(out var retentionCount))
-        {
-            AppendBackupLog("警告", "备份清理", "备份保留数量无效，已跳过自动清理。");
-            return;
-        }
-
-        try
-        {
-            BackupProgressMessage = "正在清理超过保留数量的旧备份...";
-            var cleanupLogs = await _backupService.CleanupBackupsAsync(Profile, retentionCount, keepDirectoryPath);
-            foreach (var log in cleanupLogs)
-            {
-                AppendBackupLog(log);
-            }
-        }
-        catch (Exception ex)
-        {
-            AppendBackupLog("警告", "备份清理", $"自动清理失败：{ex.Message}");
-        }
-    }
-
-    private void ConfigureScheduledBackupTimer()
-    {
-        _scheduledBackupTimer.Stop();
-
-        if (!EnableScheduledBackup)
-        {
-            ScheduledBackupStatusText = "计划自动备份未启用。";
-            return;
-        }
-
-        if (!TryGetScheduledBackupIntervalMinutes(out var intervalMinutes))
-        {
-            ScheduledBackupStatusText = "计划备份间隔必须是大于等于 1 的整数分钟。";
-            return;
-        }
-
-        _scheduledBackupTimer.Interval = TimeSpan.FromMinutes(intervalMinutes);
-        _scheduledBackupTimer.Start();
-        ScheduledBackupStatusText = $"已启用，每 {intervalMinutes} 分钟自动备份一次。";
-    }
-
-    private async void OnScheduledBackupTimerTick(object? sender, EventArgs e)
-    {
-        _scheduledBackupTimer.Stop();
-
-        try
-        {
-            await RunScheduledBackupAsync();
-        }
-        finally
-        {
-            ConfigureScheduledBackupTimer();
-        }
-    }
-
-    private async Task RunScheduledBackupAsync()
-    {
-        if (!EnableScheduledBackup)
-        {
-            return;
-        }
-
-        if (!TryGetScheduledBackupIntervalMinutes(out _))
-        {
-            AppendBackupLog("警告", "计划备份", "计划备份间隔无效，已跳过本轮自动备份。");
-            return;
-        }
-
-        if (_isBackupBusy || _isScheduledBackupRunning)
-        {
-            AppendBackupLog("信息", "计划备份", "当前存在备份或回档操作，已跳过本轮自动备份。");
-            ScheduledBackupStatusText = "本轮计划备份因忙碌状态被跳过。";
-            return;
-        }
-
-        try
-        {
-            _isBackupBusy = true;
-            _isScheduledBackupRunning = true;
-            RaiseBackupCommandCanExecuteChanged();
-
-            BackupStatusMessage = "正在执行计划自动备份...";
-            ScheduledBackupStatusText = "计划自动备份执行中。";
-
-            if (!await PrepareBackupSaveAsync("计划备份"))
-            {
-                return;
-            }
-
-            BackupProgressMessage = "正在复制服务器配置与世界存档...";
-            var result = await _backupService.CreateBackupAsync(Profile, BackupType.Scheduled, "计划自动备份");
-            foreach (var log in result.Logs)
-            {
-                AppendBackupLog(log);
-            }
-
-            await ApplyBackupRetentionPolicyAsync(result.Record.DirectoryPath);
-            RefreshBackupList();
-            SelectedBackup = RecentBackups.FirstOrDefault(item => item.Record.Name == result.Record.Name) ?? RecentBackups.FirstOrDefault();
-            BackupStatusMessage = $"计划自动备份完成：{result.Record.Name}";
-            RuntimeSnapshot = new ServerRuntimeSnapshot
-            {
-                Status = RuntimeSnapshot.Status,
-                ControlMode = RuntimeSnapshot.ControlMode,
-                OnlinePlayerCount = RuntimeSnapshot.OnlinePlayerCount,
-                LastErrorSummary = RuntimeSnapshot.LastErrorSummary,
-                LastBackupAt = result.Record.CreatedAt,
-                StartedAt = RuntimeSnapshot.StartedAt,
-                StoppedAt = RuntimeSnapshot.StoppedAt,
-                LastExitedAt = RuntimeSnapshot.LastExitedAt,
-                LastExitCode = RuntimeSnapshot.LastExitCode
-            };
-
-            BackupProgressMessage = "计划自动备份已完成。";
-            AppendConsoleLine($"INFO: 已创建计划自动备份：{result.Record.Name}");
-        }
-        catch (Exception ex)
-        {
-            BackupStatusMessage = $"计划自动备份失败：{ex.Message}";
-            BackupProgressMessage = "计划自动备份失败。";
-            AppendBackupLog("错误", "计划备份", BackupStatusMessage);
-        }
-        finally
-        {
-            _isScheduledBackupRunning = false;
-            _isBackupBusy = false;
-            RaiseBackupCommandCanExecuteChanged();
-        }
-    }
-
-    private async Task<bool> PrepareBackupSaveAsync(string operationName)
-    {
-        if (!SaveWorldBeforeScheduledBackup)
-        {
-            AppendBackupLog("信息", operationName, "未启用备份前保存世界，直接开始备份。");
-            return true;
-        }
-
-        if (RuntimeSnapshot.Status is not ServerStatus.Running)
-        {
-            AppendBackupLog("信息", operationName, "服务器未处于运行状态，跳过 save 指令并直接备份。");
-            return true;
-        }
-
-        if (!TryGetScheduledBackupSaveMaxWaitSeconds(out var maxWaitSeconds))
-        {
-            AppendBackupLog("警告", operationName, "保存完成日志最大等待时间无效，已中止本轮备份。");
-            ScheduledBackupStatusText = "保存完成日志最大等待时间无效，本轮备份已中止。";
-            return false;
-        }
-
-        if (!TryGetScheduledBackupSaveCompletionKeywords(out var keywords))
-        {
-            AppendBackupLog("警告", operationName, "保存完成日志关键字为空，已中止本轮备份。");
-            ScheduledBackupStatusText = "保存完成日志关键字为空，本轮备份已中止。";
-            return false;
-        }
-
-        _activeScheduledBackupSaveCompletionKeywords = keywords;
-        _scheduledBackupSaveCompletionSource = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
-
-        try
-        {
-            BackupProgressMessage = "正在向服务器发送 save 指令...";
-            ScheduledBackupStatusText = "已发送 save，正在等待保存完成日志。";
-            AppendBackupLog("信息", operationName, "备份前正在发送 save 指令。");
-            await _serverProcessService.SendCommandAsync("save");
-
-            var timeoutTask = Task.Delay(TimeSpan.FromSeconds(maxWaitSeconds));
-            var completedTask = await Task.WhenAny(_scheduledBackupSaveCompletionSource.Task, timeoutTask);
-            if (completedTask != _scheduledBackupSaveCompletionSource.Task)
-            {
-                AppendBackupLog("警告", operationName, $"等待 {maxWaitSeconds} 秒后仍未识别保存完成日志，已中止本轮备份。");
-                BackupProgressMessage = "未识别保存完成日志，备份已中止。";
-                ScheduledBackupStatusText = "未识别保存完成日志，本轮备份已中止。";
-                return false;
-            }
-
-            var matchedLine = await _scheduledBackupSaveCompletionSource.Task;
-            AppendBackupLog("信息", operationName, $"已识别保存完成日志：{matchedLine}");
-            BackupProgressMessage = "已识别保存完成日志，开始创建备份。";
-            ScheduledBackupStatusText = "保存完成，正在创建备份。";
-            return true;
-        }
-        catch (Exception ex)
-        {
-            AppendBackupLog("错误", operationName, $"备份前 save 指令处理失败：{ex.Message}");
-            BackupProgressMessage = "备份前保存世界失败。";
-            ScheduledBackupStatusText = "备份前保存世界失败，本轮备份已中止。";
-            return false;
-        }
-        finally
-        {
-            _scheduledBackupSaveCompletionSource = null;
-            _activeScheduledBackupSaveCompletionKeywords = [];
-        }
-    }
-
-    private void OpenBackupRootFolder()
-    {
-        OpenFolderPath(GetBackupRootDirectory(), "备份根目录");
-    }
-
-    private void OpenSelectedBackupFolder()
-    {
-        if (SelectedBackup is null)
-        {
-            BackupStatusMessage = "请先选择一个备份。";
-            return;
-        }
-
-        OpenFolderPath(SelectedBackup.DirectoryPath, "备份目录");
-    }
-
-    private void DeleteSelectedBackup()
-    {
-        _ = DeleteSelectedBackupAsync();
-    }
-
-    private async Task DeleteSelectedBackupAsync()
-    {
-        if (SelectedBackup is null)
-        {
-            BackupStatusMessage = "请先选择一个备份。";
-            return;
-        }
-
-        if (!CanDeleteSelectedBackup)
-        {
-            BackupStatusMessage = "当前状态不允许删除备份。";
-            return;
-        }
-
-        var backupToDelete = SelectedBackup;
-        var backupRecord = backupToDelete.Record;
-        var message = $"确认删除备份 {backupToDelete.Name} 吗？\n目录：{backupToDelete.DirectoryPath}\n删除后不能从管理工具内恢复。";
-        if (!ConfirmAction("删除备份", message))
-        {
-            return;
-        }
-
-        try
-        {
-            _isBackupBusy = true;
-            RaiseBackupCommandCanExecuteChanged();
-
-            BackupStatusMessage = $"正在删除备份：{backupToDelete.Name}";
-            BackupProgressMessage = "正在校验备份目录并删除文件...";
-            var logs = await _backupService.DeleteBackupAsync(Profile, backupRecord);
-            foreach (var log in logs)
-            {
-                AppendBackupLog(log);
-            }
-
-            RefreshBackupList();
-            BackupStatusMessage = $"备份已删除：{backupToDelete.Name}";
-            BackupProgressMessage = "备份删除完成。";
-            AppendConsoleLine($"INFO: 已删除备份：{backupToDelete.Name}");
-        }
-        catch (Exception ex)
-        {
-            BackupStatusMessage = $"删除备份失败：{ex.Message}";
-            BackupProgressMessage = "备份删除失败。";
-            AppendBackupLog("错误", "删除备份", BackupStatusMessage);
-        }
-        finally
-        {
-            _isBackupBusy = false;
-            RaiseBackupCommandCanExecuteChanged();
-        }
-    }
-
-    private void DeleteMarkedBackups()
-    {
-        _ = DeleteMarkedBackupsAsync();
-    }
-
-    private async Task DeleteMarkedBackupsAsync()
-    {
-        var backupsToDelete = RecentBackups
-            .Where(item => item.IsMarkedForDeletion)
-            .ToList();
-        if (backupsToDelete.Count == 0)
-        {
-            BackupStatusMessage = "请先勾选要删除的备份。";
-            return;
-        }
-
-        if (!CanDeleteMarkedBackups)
-        {
-            BackupStatusMessage = "当前状态不允许批量删除备份。";
-            return;
-        }
-
-        var previewNames = string.Join("\n", backupsToDelete.Take(5).Select(item => item.Name));
-        var moreText = backupsToDelete.Count > 5 ? $"\n其余 {backupsToDelete.Count - 5} 个备份不再展开显示。" : string.Empty;
-        var message = $"确认删除已勾选的 {backupsToDelete.Count} 个备份吗？\n{previewNames}{moreText}\n删除后不能从管理工具内恢复。";
-        if (!ConfirmAction("批量删除备份", message))
-        {
-            return;
-        }
-
-        try
-        {
-            _isBackupBusy = true;
-            RaiseBackupCommandCanExecuteChanged();
-
-            BackupStatusMessage = $"正在批量删除 {backupsToDelete.Count} 个备份...";
-            BackupProgressMessage = "正在逐个校验备份目录并删除文件...";
-            var successCount = 0;
-            foreach (var backup in backupsToDelete)
-            {
-                try
-                {
-                    var logs = await _backupService.DeleteBackupAsync(Profile, backup.Record);
-                    foreach (var log in logs)
-                    {
-                        AppendBackupLog(log);
-                    }
-
-                    successCount++;
-                }
-                catch (Exception ex)
-                {
-                    AppendBackupLog("错误", "批量删除", $"删除失败：{backup.Name}，原因：{ex.Message}");
-                }
-            }
-
-            RefreshBackupList();
-            BackupStatusMessage = $"批量删除完成：成功 {successCount} 个，失败 {backupsToDelete.Count - successCount} 个。";
-            BackupProgressMessage = "批量删除备份完成。";
-            AppendConsoleLine($"INFO: 已批量删除备份，成功 {successCount} 个。");
-        }
-        finally
-        {
-            _isBackupBusy = false;
-            RaiseBackupCommandCanExecuteChanged();
-        }
-    }
 
     private void OnSnapshotChanged(object? sender, ServerRuntimeSnapshot snapshot)
     {
-        Application.Current.Dispatcher.Invoke(() =>
+        Application.Current.Dispatcher.BeginInvoke(() =>
         {
             RuntimeSnapshot = snapshot;
+            UpdatePeakOnlinePlayerCount(snapshot.OnlinePlayerCount);
+            RefreshSystemResourceSnapshot();
             RefreshServerVersionMetadata();
         });
     }
@@ -2469,15 +1405,18 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         if (RuntimeSnapshot.Status is not (ServerStatus.Starting or ServerStatus.Running))
         {
+            RefreshSystemResourceSnapshot();
             return;
         }
 
         OnPropertyChanged(nameof(RuntimeDurationText));
+        OnPropertyChanged(nameof(RuntimeDurationValueText));
+        RefreshSystemResourceSnapshot();
     }
 
     private void OnConsoleOutputReceived(object? sender, string line)
     {
-        Application.Current.Dispatcher.Invoke(() =>
+        Application.Current.Dispatcher.BeginInvoke(() =>
         {
             AppendConsoleLine(line);
             CapturePlayerRefreshLine(line);
@@ -2525,9 +1464,17 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     {
         if (e.PropertyName == nameof(PlayerItemViewModel.IsOnline) ||
             e.PropertyName == nameof(PlayerItemViewModel.AccessLevel) ||
+            e.PropertyName == nameof(PlayerItemViewModel.LastSeenAt) ||
             e.PropertyName == nameof(PlayerItemViewModel.Note))
         {
             RefreshPlayerCollectionView();
+        }
+
+        if (sender is PlayerItemViewModel player &&
+            SelectedPlayer is not null &&
+            ReferenceEquals(player, SelectedPlayer))
+        {
+            RaiseSelectedPlayerDisplayStateChanged();
         }
     }
 
@@ -2787,6 +1734,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         RaiseConsoleViewCommandCanExecuteChanged();
     }
 
+    private void OpenConsoleWorkspace()
+    {
+        SelectedWorkspacePage = WorkspacePage.Console;
+    }
+
     private void AppendConsoleLine(string line)
     {
         _consoleBuffer.AppendLine(line);
@@ -2858,40 +1810,86 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     private static ConsoleLogEntry CreateConsoleLogEntry(string line)
     {
-        var trimmed = line.TrimStart();
-        var level = "Default";
+        var timestampText = "--:--:--";
+        var content = line.Trim();
 
-        if (trimmed.Contains("ERROR:", StringComparison.OrdinalIgnoreCase) ||
-            trimmed.Contains("ERR:", StringComparison.OrdinalIgnoreCase))
+        if (content.StartsWith("[", StringComparison.Ordinal))
+        {
+            var closingBracketIndex = content.IndexOf(']');
+            if (closingBracketIndex > 1)
+            {
+                timestampText = content.Substring(1, closingBracketIndex - 1).Trim();
+                content = content[(closingBracketIndex + 1)..].TrimStart();
+            }
+        }
+
+        var trimmed = content.TrimStart();
+        var level = "Default";
+        var levelText = "SERVER";
+        var messageText = trimmed;
+
+        if (trimmed.StartsWith("ERROR:", StringComparison.OrdinalIgnoreCase))
         {
             level = "Error";
+            levelText = "ERROR";
+            messageText = trimmed["ERROR:".Length..].TrimStart();
         }
-        else if (trimmed.Contains("WARN:", StringComparison.OrdinalIgnoreCase) ||
-                 trimmed.Contains("WARNING", StringComparison.OrdinalIgnoreCase))
+        else if (trimmed.StartsWith("ERR:", StringComparison.OrdinalIgnoreCase))
+        {
+            level = "Error";
+            levelText = "ERROR";
+            messageText = trimmed["ERR:".Length..].TrimStart();
+        }
+        else if (trimmed.StartsWith("WARN:", StringComparison.OrdinalIgnoreCase))
         {
             level = "Warning";
+            levelText = "WARN";
+            messageText = trimmed["WARN:".Length..].TrimStart();
         }
-        else if (trimmed.Contains("INFO:", StringComparison.OrdinalIgnoreCase))
+        else if (trimmed.StartsWith("WARNING", StringComparison.OrdinalIgnoreCase))
+        {
+            level = "Warning";
+            levelText = "WARN";
+            messageText = trimmed["WARNING".Length..].TrimStart(' ', ':');
+        }
+        else if (trimmed.StartsWith("INFO:", StringComparison.OrdinalIgnoreCase))
         {
             level = "Info";
+            levelText = "INFO";
+            messageText = trimmed["INFO:".Length..].TrimStart();
         }
         else if (trimmed.StartsWith(">", StringComparison.Ordinal))
         {
             level = "Command";
+            levelText = "CMD";
+            messageText = trimmed[1..].TrimStart();
         }
         else if (trimmed.Contains("command entered via server console", StringComparison.OrdinalIgnoreCase))
         {
             level = "Command";
+            levelText = "CMD";
         }
-        else if (trimmed.Contains("LOG  :", StringComparison.OrdinalIgnoreCase))
+        else if (trimmed.StartsWith("LOG  :", StringComparison.OrdinalIgnoreCase))
         {
             level = "Log";
+            levelText = "LOG";
+            messageText = trimmed["LOG  :".Length..].TrimStart();
+        }
+        else if (trimmed.Contains("backup", StringComparison.OrdinalIgnoreCase) ||
+                 trimmed.Contains("snapshot", StringComparison.OrdinalIgnoreCase) ||
+                 trimmed.Contains("saved", StringComparison.OrdinalIgnoreCase))
+        {
+            level = "Log";
+            levelText = "SAVE";
         }
 
         return new ConsoleLogEntry
         {
             Text = line,
-            Level = level
+            Level = level,
+            TimestampText = timestampText,
+            LevelText = levelText,
+            MessageText = string.IsNullOrWhiteSpace(messageText) ? trimmed : messageText
         };
     }
 
@@ -2979,6 +1977,10 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
                 IsOnline = true,
                 AccessLevel = PlayerAccessLevel.None,
                 LastSeenAt = now,
+                IsBanned = false,
+                IsFromWhitelist = false,
+                IsFromWorldSave = false,
+                IsRuntimeDiscovered = true,
                 Note = "通过 players 命令自动发现"
             }));
 
@@ -2986,6 +1988,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         }
 
         SortPlayers();
+        RuntimeSnapshot = CloneRuntimeSnapshot(snapshot => snapshot.OnlinePlayerCount = onlinePlayerNames.Count);
+        UpdatePeakOnlinePlayerCount(onlinePlayerNames.Count);
         OnPropertyChanged(nameof(PlayerSummary));
         OnPropertyChanged(nameof(SelectedPlayerSummary));
 
@@ -3049,6 +2053,12 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         VisibleServerOptions.Clear();
 
         IEnumerable<ServerOptionItemViewModel> items = AllServerOptions;
+        if (_selectedServerIniPanelMode == ServerIniPanelMode.IniCategory &&
+            !string.IsNullOrWhiteSpace(_selectedServerIniCategory))
+        {
+            items = items.Where(item => item.Category.Equals(_selectedServerIniCategory, StringComparison.OrdinalIgnoreCase));
+        }
+
         if (ShowOnlyModifiedServerOptions)
         {
             items = items.Where(item => item.IsModified);
@@ -3280,6 +2290,11 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             return false;
         }
 
+        if (!MatchesPlayerFilterMode(player))
+        {
+            return false;
+        }
+
         if (ShowOnlyOnlinePlayers && !player.IsOnline)
         {
             return false;
@@ -3293,6 +2308,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
         return player.UserName.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
                player.AccessLevelText.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
+               player.DataSourceText.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
+               player.AccountStateText.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
                player.Note.Contains(keyword, StringComparison.OrdinalIgnoreCase) ||
                player.StatusText.Contains(keyword, StringComparison.OrdinalIgnoreCase);
     }
@@ -3302,7 +2319,22 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         PlayerCollectionView.Refresh();
         _visiblePlayerCount = PlayerCollectionView.Cast<object>().Count();
         OnPropertyChanged(nameof(PlayerSummary));
+        OnPropertyChanged(nameof(PlayerWorkspaceSummaryText));
+        OnPropertyChanged(nameof(PlayerWorkspaceDetailText));
         OnPropertyChanged(nameof(PlayerActionSummary));
+    }
+
+    private void RaiseSelectedPlayerDisplayStateChanged()
+    {
+        OnPropertyChanged(nameof(SelectedPlayerSummary));
+        OnPropertyChanged(nameof(SelectedPlayerProfileHintText));
+        OnPropertyChanged(nameof(SelectedPlayerAccessMetricText));
+        OnPropertyChanged(nameof(SelectedPlayerAccessMetricDetailText));
+        OnPropertyChanged(nameof(SelectedPlayerLastSeenMetricText));
+        OnPropertyChanged(nameof(SelectedPlayerLastSeenMetricDetailText));
+        OnPropertyChanged(nameof(SelectedPlayerSourceText));
+        OnPropertyChanged(nameof(SelectedPlayerAccountStateText));
+        OnPropertyChanged(nameof(SelectedPlayerDetailNoteText));
     }
 
     private void AppendPlayerActionLog(string level, string category, string message)
@@ -3386,6 +2418,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         }
 
         SelectedBackup ??= RecentBackups.FirstOrDefault();
+        RefreshBackupSizeCacheAsync();
+        OnPropertyChanged(nameof(StorageUsageDetailText));
         RaiseBackupCommandCanExecuteChanged();
     }
 
@@ -3450,6 +2484,103 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         return exists ? "存在" : "不存在";
     }
 
+    private ServerRuntimeSnapshot CloneRuntimeSnapshot(Action<ServerRuntimeSnapshot>? updateAction = null)
+    {
+        var clone = new ServerRuntimeSnapshot
+        {
+            Status = RuntimeSnapshot.Status,
+            ProcessId = RuntimeSnapshot.ProcessId,
+            OnlinePlayerCount = RuntimeSnapshot.OnlinePlayerCount,
+            ControlMode = RuntimeSnapshot.ControlMode,
+            LastErrorSummary = RuntimeSnapshot.LastErrorSummary,
+            LastBackupAt = RuntimeSnapshot.LastBackupAt,
+            StartedAt = RuntimeSnapshot.StartedAt,
+            StoppedAt = RuntimeSnapshot.StoppedAt,
+            LastExitedAt = RuntimeSnapshot.LastExitedAt,
+            LastExitCode = RuntimeSnapshot.LastExitCode
+        };
+
+        updateAction?.Invoke(clone);
+        return clone;
+    }
+
+    private void RefreshSystemResourceSnapshot()
+    {
+        var snapshot = RuntimeSnapshot.ProcessId is > 0
+            ? _systemResourceMonitorService.Capture(RuntimeSnapshot)
+            : SystemResourceSnapshot.Empty;
+
+        if (!snapshot.IsAvailable)
+        {
+            _systemResourceMonitorService.Reset();
+        }
+
+        SystemResourceSnapshot = snapshot;
+    }
+
+    private void UpdatePeakOnlinePlayerCount(int onlinePlayerCount)
+    {
+        if (onlinePlayerCount > _peakOnlinePlayerCount)
+        {
+            _peakOnlinePlayerCount = onlinePlayerCount;
+            OnPropertyChanged(nameof(OnlinePlayersDetailText));
+        }
+    }
+
+    private void RefreshBackupSizeCacheAsync()
+    {
+        var backupPaths = RecentBackups
+            .Where(b => Directory.Exists(b.DirectoryPath))
+            .Select(b => b.DirectoryPath)
+            .ToList();
+
+        _ = Task.Run(() =>
+        {
+            long totalBytes = 0;
+            foreach (var path in backupPaths)
+            {
+                totalBytes += SafeGetDirectorySize(path);
+            }
+
+            return totalBytes;
+        }).ContinueWith(task =>
+        {
+            _cachedBackupSizeBytes = task.IsCompletedSuccessfully ? task.Result : 0L;
+            OnPropertyChanged(nameof(StorageUsageMetricText));
+        }, TaskScheduler.FromCurrentSynchronizationContext());
+    }
+
+    private long CalculateTotalBackupSizeBytes()
+    {
+        long totalBytes = 0;
+
+        foreach (var backup in RecentBackups)
+        {
+            if (Directory.Exists(backup.DirectoryPath))
+            {
+                totalBytes += SafeGetDirectorySize(backup.DirectoryPath);
+            }
+        }
+
+        return totalBytes;
+    }
+
+    private static long SafeGetDirectorySize(string directoryPath)
+    {
+        try
+        {
+            return Directory
+                .EnumerateFiles(directoryPath, "*", SearchOption.AllDirectories)
+                .Select(path => new FileInfo(path).Length)
+                .Sum();
+        }
+        catch (Exception ex)
+        {
+            System.Diagnostics.Debug.WriteLine($"[Backup] 目录大小计算失败 {directoryPath}: {ex.Message}");
+            return 0L;
+        }
+    }
+
     private static string FormatDuration(TimeSpan duration)
     {
         if (duration < TimeSpan.Zero)
@@ -3460,6 +2591,22 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         return duration.TotalDays >= 1
             ? $"{(int)duration.TotalDays} 天 {duration.Hours:D2}:{duration.Minutes:D2}:{duration.Seconds:D2}"
             : $"{duration.Hours:D2}:{duration.Minutes:D2}:{duration.Seconds:D2}";
+    }
+
+    private static string FormatBytes(long bytes)
+    {
+        string[] units = ["B", "KiB", "MiB", "GiB", "TiB"];
+        var value = Math.Max(0, bytes);
+        var unitIndex = 0;
+        double size = value;
+
+        while (size >= 1024 && unitIndex < units.Length - 1)
+        {
+            size /= 1024;
+            unitIndex++;
+        }
+
+        return $"{size:0.##} {units[unitIndex]}";
     }
 
     private string ResolveServerIniPath(ServerProfile profile)
@@ -3473,6 +2620,38 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         {
             item.PropertyChanged -= OnServerOptionItemPropertyChanged;
         }
+    }
+
+    private void RaiseRuntimeSnapshotProperties()
+    {
+        OnPropertyChanged(nameof(StatusText));
+        OnPropertyChanged(nameof(RuntimeDurationText));
+        OnPropertyChanged(nameof(RuntimeDurationValueText));
+        OnPropertyChanged(nameof(LastStartedAtText));
+        OnPropertyChanged(nameof(LastStoppedAtText));
+        OnPropertyChanged(nameof(LastExitSummaryText));
+        OnPropertyChanged(nameof(BackupSummary));
+        OnPropertyChanged(nameof(OnlinePlayersMetricText));
+        OnPropertyChanged(nameof(OnlinePlayersDetailText));
+        OnPropertyChanged(nameof(CanStartServer));
+        OnPropertyChanged(nameof(CanStopServer));
+        OnPropertyChanged(nameof(CanRestartServer));
+        OnPropertyChanged(nameof(CanSendConsoleCommand));
+        OnPropertyChanged(nameof(CanReloadServerOptions));
+        OnPropertyChanged(nameof(CanManagePlayers));
+    }
+
+    private void RaiseSystemResourceProperties()
+    {
+        OnPropertyChanged(nameof(CpuUsagePercentText));
+        OnPropertyChanged(nameof(MemoryUsagePercentText));
+        OnPropertyChanged(nameof(MemoryUsageDetailText));
+        OnPropertyChanged(nameof(IoUsagePercentText));
+        OnPropertyChanged(nameof(IoUsageDetailText));
+        OnPropertyChanged(nameof(CpuUsageBarValue));
+        OnPropertyChanged(nameof(MemoryUsageBarValue));
+        OnPropertyChanged(nameof(IoUsageBarValue));
+        OnPropertyChanged(nameof(HardwarePreviewStatusText));
     }
 
     private void RaiseCommandCanExecuteChanged()
@@ -3527,10 +2706,14 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(CanOpenSelectedBackupFolder));
         OnPropertyChanged(nameof(CanDeleteSelectedBackup));
         OnPropertyChanged(nameof(CanDeleteMarkedBackups));
+        OnPropertyChanged(nameof(CanExecuteRestore));
         OnPropertyChanged(nameof(SelectedBackupSummary));
         OnPropertyChanged(nameof(SelectedBackupDetails));
+        OnPropertyChanged(nameof(SelectedBackupName));
         OnPropertyChanged(nameof(BackupSummary));
         OnPropertyChanged(nameof(BackupActionSummary));
+        OnPropertyChanged(nameof(StorageUsageMetricText));
+        OnPropertyChanged(nameof(StorageUsageDetailText));
         _createManualBackupCommand.RaiseCanExecuteChanged();
         _restoreBackupCommand.RaiseCanExecuteChanged();
         _openBackupRootFolderCommand.RaiseCanExecuteChanged();
@@ -3550,6 +2733,8 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
     private void RaiseServerIniStateChanged()
     {
         OnPropertyChanged(nameof(ServerIniSummary));
+        OnPropertyChanged(nameof(ModifiedServerOptionsSummaryText));
+        OnPropertyChanged(nameof(TotalServerOptionsSummaryText));
         OnPropertyChanged(nameof(CanSaveServerIni));
         OnPropertyChanged(nameof(CanReloadServerOptions));
         _saveServerIniCommand.RaiseCanExecuteChanged();
@@ -3564,6 +2749,9 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
         OnPropertyChanged(nameof(MemorySummary));
         OnPropertyChanged(nameof(WorldDirectoryPath));
         OnPropertyChanged(nameof(NetworkSummary));
+        OnPropertyChanged(nameof(DefaultPortText));
+        OnPropertyChanged(nameof(UdpPortRangeText));
+        OnPropertyChanged(nameof(OnlinePlayersMetricText));
         OnPropertyChanged(nameof(ServerBranchText));
         OnPropertyChanged(nameof(ServerGameVersionText));
         OnPropertyChanged(nameof(ServerBuildIdText));
@@ -3575,9 +2763,13 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
 
     private void RaiseConsoleViewCommandCanExecuteChanged()
     {
+        ConsoleLogCollectionView.Refresh();
         OnPropertyChanged(nameof(CanOpenServerLogFile));
         OnPropertyChanged(nameof(CanOpenServerLogFolder));
         OnPropertyChanged(nameof(CanClearConsoleDisplay));
+        OnPropertyChanged(nameof(ConsoleEntriesSummary));
+        OnPropertyChanged(nameof(CurrentConsoleViewTitle));
+        OnPropertyChanged(nameof(CurrentConsoleViewSubtitle));
         _openServerLogFileCommand.RaiseCanExecuteChanged();
         _openServerLogFolderCommand.RaiseCanExecuteChanged();
         _clearConsoleDisplayCommand.RaiseCanExecuteChanged();
@@ -3597,7 +2789,19 @@ public sealed partial class MainWindowViewModel : ViewModelBase, IDisposable
             backup.PropertyChanged -= OnBackupItemPropertyChanged;
         }
 
+        ConsoleLogEntries.CollectionChanged -= OnConsoleLogEntriesCollectionChanged;
+        Players.CollectionChanged -= OnPlayersCollectionChanged;
         _serverProcessService.SnapshotChanged -= OnSnapshotChanged;
         _serverProcessService.ConsoleOutputReceived -= OnConsoleOutputReceived;
+    }
+
+    private void OnConsoleLogEntriesCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        RaiseConsoleViewCommandCanExecuteChanged();
+    }
+
+    private void OnPlayersCollectionChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        RefreshPlayerCollectionView();
     }
 }
